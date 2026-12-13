@@ -16,7 +16,11 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        EdgeToEdgeHelper.enable(this)
         setContentView(R.layout.settings_activity)
+        EdgeToEdgeHelper.applyInsets(findViewById(android.R.id.content),
+            findViewById(R.id.app_bar), findViewById(R.id.settings))
+        setSupportActionBar(findViewById(R.id.toolbar))
         supportFragmentManager
             .beginTransaction()
             .replace(R.id.settings, SettingsFragment())

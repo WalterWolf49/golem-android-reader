@@ -235,7 +235,7 @@ public class ArticleFragment extends Fragment {
     }
 
     boolean handleBackPressed() {
-        if (webView.canGoBack()) {
+        if (webView != null && webView.canGoBack()) {
             webView.goBack();
             return true;
         }
