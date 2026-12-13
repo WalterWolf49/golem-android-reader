@@ -1,5 +1,16 @@
 apply plugin: 'com.android.application'
 
+// Release signing. CI passes the upload key through environment variables;
+// locally, put the same keys in a git-ignored keystore.properties at the repo root.
+// Without either, release builds are produced unsigned.
+def keystoreProps = new Properties()
+def keystorePropsFile = rootProject.file('keystore.properties')
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+def signingValue = { String name -> System.getenv(name) ?: keystoreProps.getProperty(name) }
+def releaseKeystore = signingValue('ANDROID_KEYSTORE_PATH')
+
 android {
     compileSdk = 37
 
@@ -15,6 +26,14 @@ android {
             keyAlias = 'debugkey'
             keyPassword = 'golemapp'
         }
+        if (releaseKeystore) {
+            release {
+                storeFile = rootProject.file(releaseKeystore)
+                storePassword = signingValue('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias = signingValue('ANDROID_KEY_ALIAS')
+                keyPassword = signingValue('ANDROID_KEY_PASSWORD')
+            }
+        }
     }
 
     defaultConfig {
@@ -23,11 +42,15 @@ android {
         targetSdk = 36
         versionCode = 148
         versionName = "1.2.10"
-        signingConfig = signingConfigs.debug
     }
     buildTypes {
-        release {
+        debug {
             signingConfig = signingConfigs.debug
+        }
+        release {
+            if (releaseKeystore) {
+                signingConfig = signingConfigs.release
+            }
         }
     }
     testOptions {

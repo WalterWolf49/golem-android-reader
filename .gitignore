@@ -125,3 +125,10 @@ tmp/
 
 #GitHub application codes (local and personal)
 github.properties
+
+# Release signing secrets (the committed debug keystore in resources/ is intentional)
+keystore.properties
+*.keystore
+/*.jks
+upload-keystore*
+play-service-account*.json
