@@ -94,7 +94,7 @@ class SettingsActivity : AppCompatActivity() {
 
                 "privacy" -> {
                     val intent = Intent(context, ArticleView::class.java)
-                    intent.setData(Uri.parse("https://projekte.eknoes.de/datenschutz.html"))
+                    intent.setData(Uri.parse("https://walterwolf49.github.io/golem-android-reader/privacy.html"))
                     intent.putExtra(FORCE_WEBVIEW, true)
                     intent.putExtra(NO_ARTICLE, true)
                     startActivity(intent)
