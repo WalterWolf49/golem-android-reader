@@ -1,9 +1,9 @@
 # Releasing
 
-Releases are built by GitHub Actions (`.github/workflows/release.yml`) when a tag
-`v<versionName>` is pushed. The workflow runs the tests, builds an AAB and an APK signed
-with the upload key, attaches both to a GitHub Release and, if configured, uploads the AAB
-to Google Play.
+Releases are built by GitHub Actions (`.github/workflows/release.yml`) only when you
+publish a GitHub Release. Pushing a tag or saving a draft release does not trigger it.
+The workflow runs the tests, builds an AAB and an APK signed with the upload key,
+attaches both to the release and, if configured, uploads the AAB to Google Play.
 
 ## One-time setup
 
@@ -38,7 +38,8 @@ Google Play only accepts API uploads for an app that already exists in Play Cons
 one uploaded build.
 
 1. Create the app in Play Console with package name `tech.yves.inofficialgolem`.
-2. Push a release tag (see below) and download `app-release.aab` from the GitHub Release.
+2. Publish a GitHub Release (see below) and download `app-release.aab` from it once the
+   workflow has finished.
 3. Upload it by hand, e.g. to the internal testing or closed testing track. Play Console
    enrols the app in Play App Signing at this point.
 
@@ -59,18 +60,13 @@ review it and roll it out (or promote it to another track) in Play Console.
    `app/build.gradle`.
 2. Add release notes as `metadata/en-US/changelogs/<versionCode>.txt` and
    `metadata/de-DE/changelogs/<versionCode>.txt` (Play limit: 500 characters). They
-   become the GitHub Release text and Play's "What's new".
-3. Commit, then tag and push:
-
-```bash
-git tag v1.3.0
-```
-
-```bash
-git push origin v1.3.0
-```
-
-The workflow fails if the tag does not match `versionName`.
+   become Play's "What's new".
+3. Commit and push to `master`.
+4. On GitHub, open Releases → Draft a new release. Choose or create the tag
+   `v<versionName>` (e.g. `v1.3.0`) on `master`, write the release notes, and click
+   **Publish release**. (Saving as a draft does not start a build.)
+5. The workflow attaches `app-release.aab` and `app-release.apk` to the release after a
+   few minutes. It fails without building if the tag does not match `versionName`.
 
 ## Signing a release locally
 

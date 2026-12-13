@@ -1,12 +1,13 @@
 name: Release
 
-# Push a tag named v<versionName>, e.g. v1.3.0, to build a signed release.
+# Runs when a GitHub Release is published (not for drafts, not for plain tag pushes).
+# The release's tag must be v<versionName>, e.g. v1.3.0.
 on:
-  push:
-    tags: [ 'v*' ]
+  release:
+    types: [ published ]
 
 permissions:
-  contents: write  # create the GitHub Release
+  contents: write  # attach the built files to the release
 
 jobs:
   release:
@@ -23,11 +24,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
 
       - name: Check tag matches versionName
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           VERSION_NAME=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle)
           VERSION_CODE=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle)
-          if [ "$GITHUB_REF_NAME" != "v$VERSION_NAME" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match versionName $VERSION_NAME in app/build.gradle (expected v$VERSION_NAME)"
+          if [ "$RELEASE_TAG" != "v$VERSION_NAME" ]; then
+            echo "::error::Release tag $RELEASE_TAG does not match versionName $VERSION_NAME in app/build.gradle (expected v$VERSION_NAME)"
             exit 1
           fi
           echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
@@ -60,7 +63,16 @@ jobs:
           APKSIGNER="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner"
           "$APKSIGNER" verify --print-certs "$APK" | grep -E "certificate (DN|SHA-256)"
 
-      - name: Prepare release notes
+      - name: Attach AAB and APK to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh release upload "$RELEASE_TAG" --clobber \
+            app/build/outputs/bundle/release/app-release.aab \
+            app/build/outputs/apk/release/app-release.apk
+
+      - name: Prepare Play release notes
         run: |
           # Changelogs live in metadata/<locale>/changelogs/<versionCode>.txt (fastlane layout).
           mkdir -p whatsnew
@@ -69,18 +81,7 @@ jobs:
             file="${dir}changelogs/$VERSION_CODE.txt"
             if [ -f "$file" ]; then cp "$file" "whatsnew/whatsnew-$locale"; fi
           done
-          notes="metadata/en-US/changelogs/$VERSION_CODE.txt"
-          if [ -f "$notes" ]; then cp "$notes" release-notes.md; else echo "Release $VERSION_NAME" > release-notes.md; fi
           ls whatsnew
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          name: ${{ env.VERSION_NAME }}
-          body_path: release-notes.md
-          files: |
-            app/build/outputs/bundle/release/app-release.aab
-            app/build/outputs/apk/release/app-release.apk
 
       # Optional: upload to Google Play once the PLAY_SERVICE_ACCOUNT_JSON secret exists.
       # The first upload of a new app must be done by hand in Play Console.
