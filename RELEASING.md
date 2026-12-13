@@ -53,6 +53,9 @@ one uploaded build.
 
 From then on, every release is uploaded to the **internal** track as a **draft**:
 review it and roll it out (or promote it to another track) in Play Console.
+Releases marked as **pre-release** on GitHub are built and attached as usual but are not
+uploaded to Play. Turning a pre-release into a full release later does not start a new
+build; upload its AAB by hand, or publish a new release instead.
 
 ## Making a release
 

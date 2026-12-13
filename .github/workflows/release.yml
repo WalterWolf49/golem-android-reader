@@ -84,7 +84,7 @@ jobs:
           ls whatsnew
 
       # Optional: upload to Google Play once the PLAY_SERVICE_ACCOUNT_JSON secret exists.
-      # The first upload of a new app must be done by hand in Play Console.
+      # Skipped for pre-releases. The first upload of a new app must be done by hand in Play Console.
       - name: Check for Play credentials
         id: play
         env:
@@ -92,7 +92,7 @@ jobs:
         run: echo "configured=$([ -n "$PLAY_SERVICE_ACCOUNT_JSON" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
       - name: Upload to Google Play (internal track, draft)
-        if: steps.play.outputs.configured == 'true'
+        if: steps.play.outputs.configured == 'true' && !github.event.release.prerelease
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
