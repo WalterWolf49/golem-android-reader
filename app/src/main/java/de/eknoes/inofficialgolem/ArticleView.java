@@ -3,6 +3,7 @@ package de.eknoes.inofficialgolem;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import android.view.Menu;
@@ -16,7 +17,10 @@ public class ArticleView extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        EdgeToEdgeHelper.enable(this);
         setContentView(R.layout.activity_article_view);
+        EdgeToEdgeHelper.applyInsets(findViewById(android.R.id.content),
+                findViewById(R.id.app_bar), findViewById(R.id.articleFragment));
         Toolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
 
@@ -32,6 +36,18 @@ public class ArticleView extends AppCompatActivity {
         articleFragment = ArticleFragment.newInstance(url.toString(), forceWebview, noArticle);
 
         getSupportFragmentManager().beginTransaction().replace(R.id.articleFragment, articleFragment).commit();
+
+        // Back first navigates back inside the article WebView, then leaves the activity.
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (!articleFragment.handleBackPressed()) {
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                    setEnabled(true);
+                }
+            }
+        });
 
     }
 
@@ -55,12 +71,5 @@ public class ArticleView extends AppCompatActivity {
         }
 
         return super.onOptionsItemSelected(item);
-    }
-
-    @Override
-    public void onBackPressed() {
-        if (!articleFragment.handleBackPressed()) {
-            super.onBackPressed();
-        }
     }
 }

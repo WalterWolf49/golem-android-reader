@@ -16,7 +16,11 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        EdgeToEdgeHelper.enable(this)
         setContentView(R.layout.settings_activity)
+        EdgeToEdgeHelper.applyInsets(findViewById(android.R.id.content),
+            findViewById(R.id.app_bar), findViewById(R.id.settings))
+        setSupportActionBar(findViewById(R.id.toolbar))
         supportFragmentManager
             .beginTransaction()
             .replace(R.id.settings, SettingsFragment())
@@ -30,82 +34,79 @@ class SettingsActivity : AppCompatActivity() {
 
             val aboKey = findPreference<EditTextPreference>("abo_key")
             aboKey?.setOnPreferenceChangeListener { _: Preference, _: Any ->
-                PreferenceManager.getDefaultSharedPreferences(context).edit().putLong("last_refresh", 0).apply()
+                PreferenceManager.getDefaultSharedPreferences(requireContext()).edit().putLong("last_refresh", 0).apply()
                 true
             }
         }
 
-        override fun onPreferenceTreeClick(preference: Preference?): Boolean {
-            if (preference != null) {
-                when (preference.key) {
-                    "choose_layout" -> {
-                        val intent = Intent(context, ArticleView::class.java)
-                        intent.setData(Uri.parse("https://www.golem.de/sonstiges/ansicht/"))
-                        intent.putExtra(FORCE_WEBVIEW, true)
-                        intent.putExtra(NO_ARTICLE, true)
-                        startActivity(intent)
-                        return true
-                    }
-
-                    "how_to_key" -> {
-                        val intent = Intent(context, ArticleView::class.java)
-                        intent.setData(Uri.parse("https://account.golem.de/product/subscription"))
-                        intent.putExtra(FORCE_WEBVIEW, true)
-                        intent.putExtra(NO_ARTICLE, true)
-                        startActivity(intent)
-                        return true
-                    }
-
-                    "how_to_darkmode" -> {
-                        val intent = Intent(context, ArticleView::class.java)
-                        intent.setData(Uri.parse("https://account.golem.de/product/subscription#videotype1"))
-                        intent.putExtra(FORCE_WEBVIEW, true)
-                        intent.putExtra(NO_ARTICLE, true)
-                        startActivity(intent)
-                        return true
-                    }
-
-                    "github" -> {
-                        val intent = Intent(Intent.ACTION_VIEW)
-                        intent.data = Uri.parse("https://github.com/eknoes/golem-android-reader/issues")
-                        startActivity(intent)
-                        return true
-                    }
-
-                    "start_contact" -> {
-                        val intent = Intent(Intent.ACTION_SENDTO).apply {
-                            data = Uri.parse("mailto:projekte@eknoes.de")
-                            putExtra(Intent.EXTRA_SUBJECT, "Golem.de Android App")
-                            putExtra(Intent.EXTRA_TEXT, "Hi Sönke,")
-                        }
-                        startActivity(intent)
-                        return true
-                    }
-
-                    "join_beta" -> {
-                        val intent = Intent(Intent.ACTION_VIEW)
-                        intent.data = Uri.parse("https://play.google.com/apps/testing/de.eknoes.inofficialgolem")
-                        startActivity(intent)
-                        return true
-                    }
-
-                    "privacy" -> {
-                        val intent = Intent(context, ArticleView::class.java)
-                        intent.setData(Uri.parse("https://walterwolf49.github.io/golem-android-reader/privacy.html"))
-                        intent.putExtra(FORCE_WEBVIEW, true)
-                        intent.putExtra(NO_ARTICLE, true)
-                        startActivity(intent)
-                        return true
-                    }
-
-                    "open_imprint" -> {
-                        val intent = Intent(context, ArticleView::class.java)
-                        intent.setData(Uri.parse("https://www.golem.de/sonstiges/impressum.html"))
-                        startActivity(intent)
-                        return true
-                    }
+        override fun onPreferenceTreeClick(preference: Preference): Boolean {
+            when (preference.key) {
+                "choose_layout" -> {
+                    val intent = Intent(context, ArticleView::class.java)
+                    intent.setData(Uri.parse("https://www.golem.de/sonstiges/ansicht/"))
+                    intent.putExtra(FORCE_WEBVIEW, true)
+                    intent.putExtra(NO_ARTICLE, true)
+                    startActivity(intent)
+                    return true
                 }
 
+                "how_to_key" -> {
+                    val intent = Intent(context, ArticleView::class.java)
+                    intent.setData(Uri.parse("https://account.golem.de/product/subscription"))
+                    intent.putExtra(FORCE_WEBVIEW, true)
+                    intent.putExtra(NO_ARTICLE, true)
+                    startActivity(intent)
+                    return true
+                }
+
+                "how_to_darkmode" -> {
+                    val intent = Intent(context, ArticleView::class.java)
+                    intent.setData(Uri.parse("https://account.golem.de/product/subscription#videotype1"))
+                    intent.putExtra(FORCE_WEBVIEW, true)
+                    intent.putExtra(NO_ARTICLE, true)
+                    startActivity(intent)
+                    return true
+                }
+
+                "github" -> {
+                    val intent = Intent(Intent.ACTION_VIEW)
+                    intent.data = Uri.parse("https://github.com/eknoes/golem-android-reader/issues")
+                    startActivity(intent)
+                    return true
+                }
+
+                "start_contact" -> {
+                    val intent = Intent(Intent.ACTION_SENDTO).apply {
+                        data = Uri.parse("mailto:projekte@eknoes.de")
+                        putExtra(Intent.EXTRA_SUBJECT, "Golem.de Android App")
+                        putExtra(Intent.EXTRA_TEXT, "Hi Sönke,")
+                    }
+                    startActivity(intent)
+                    return true
+                }
+
+                "join_beta" -> {
+                    val intent = Intent(Intent.ACTION_VIEW)
+                    intent.data = Uri.parse("https://play.google.com/apps/testing/" + BuildConfig.APPLICATION_ID)
+                    startActivity(intent)
+                    return true
+                }
+
+                "privacy" -> {
+                    val intent = Intent(context, ArticleView::class.java)
+                    intent.setData(Uri.parse("https://walterwolf49.github.io/golem-android-reader/privacy.html"))
+                    intent.putExtra(FORCE_WEBVIEW, true)
+                    intent.putExtra(NO_ARTICLE, true)
+                    startActivity(intent)
+                    return true
+                }
+
+                "open_imprint" -> {
+                    val intent = Intent(context, ArticleView::class.java)
+                    intent.setData(Uri.parse("https://www.golem.de/sonstiges/impressum.html"))
+                    startActivity(intent)
+                    return true
+                }
             }
 
             return super.onPreferenceTreeClick(preference)

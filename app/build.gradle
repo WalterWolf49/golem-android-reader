@@ -1,53 +1,81 @@
 apply plugin: 'com.android.application'
-apply plugin: 'kotlin-android'
+
+// Release signing. CI passes the upload key through environment variables;
+// locally, put the same keys in a git-ignored keystore.properties at the repo root.
+// Without either, release builds are produced unsigned.
+def keystoreProps = new Properties()
+def keystorePropsFile = rootProject.file('keystore.properties')
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+def signingValue = { String name -> System.getenv(name) ?: keystoreProps.getProperty(name) }
+def releaseKeystore = signingValue('ANDROID_KEYSTORE_PATH')
 
 android {
-    compileSdk 34
+    compileSdk = 37
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
-    }
-
-    kotlin {
-        jvmToolchain(17)
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
     signingConfigs {
         debug {
-            storeFile file('../resources/debug-keystore.jks')
-            storePassword 'golemapp'
+            storeFile = file('../resources/debug-keystore.jks')
+            storePassword = 'golemapp'
             keyAlias = 'debugkey'
-            keyPassword 'golemapp'
+            keyPassword = 'golemapp'
+        }
+        if (releaseKeystore) {
+            release {
+                storeFile = rootProject.file(releaseKeystore)
+                storePassword = signingValue('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias = signingValue('ANDROID_KEY_ALIAS')
+                keyPassword = signingValue('ANDROID_KEY_PASSWORD')
+            }
         }
     }
 
     defaultConfig {
-        applicationId "de.eknoes.inofficialgolem"
-        minSdkVersion 19
-        targetSdkVersion 34
-        versionCode 148
-        versionName "1.2.10"
-        signingConfig signingConfigs.debug
+        applicationId = "tech.yves.inofficialgolem"
+        minSdk = 23
+        targetSdk = 36
+        versionCode = 148
+        versionName = "1.2.10"
     }
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.debug
+        }
         release {
-            signingConfig signingConfigs.debug
+            if (releaseKeystore) {
+                signingConfig = signingConfigs.release
+            }
         }
     }
-    namespace 'de.eknoes.inofficialgolem'
+    testOptions {
+        unitTests.includeAndroidResources = true
+    }
+    buildFeatures {
+        buildConfig = true
+    }
+    // Java/Kotlin package name; deliberately differs from applicationId above.
+    namespace = 'de.eknoes.inofficialgolem'
 }
 
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
-    implementation 'androidx.appcompat:appcompat:1.6.1'
-    implementation 'androidx.preference:preference:1.1.1'
-    implementation 'com.google.android.material:material:1.9.0'
-    implementation 'androidx.legacy:legacy-support-v4:1.0.0'
-    implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk7:$kotlin_version"
-    implementation 'androidx.fragment:fragment-ktx:1.6.1'
+    implementation 'androidx.appcompat:appcompat:1.8.0'
+    implementation 'androidx.preference:preference:1.2.1'
+    implementation 'com.google.android.material:material:1.14.0'
+    implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.2.0'
+    implementation 'androidx.fragment:fragment-ktx:1.9.1'
     implementation 'com.android.volley:volley:1.2.1'
-}
-repositories {
-    mavenCentral()
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.18.1'
+    testImplementation 'androidx.test:core:1.7.0'
+    testImplementation 'androidx.test.ext:junit:1.3.0'
+    // Volley references Apache HttpClient, which devices provide via org.apache.http.legacy
+    testImplementation 'org.apache.httpcomponents:httpclient:4.5.14'
 }

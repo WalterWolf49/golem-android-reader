@@ -13,6 +13,7 @@ import android.view.MenuItem;
 import android.view.View;
 import android.widget.Button;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 
@@ -28,9 +29,25 @@ public class MainActivity extends AppCompatActivity implements ArticleListFragme
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        EdgeToEdgeHelper.enable(this);
         setContentView(R.layout.activity_main);
+        EdgeToEdgeHelper.applyInsets(findViewById(android.R.id.content),
+                findViewById(R.id.app_bar), findViewById(R.id.main_content));
         Toolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
+
+        // In two-pane mode, back first navigates back inside the article WebView.
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(getResources().getBoolean(R.bool.twoPaneMode)) {
+            @Override
+            public void handleOnBackPressed() {
+                ArticleFragment articleFragment = (ArticleFragment) getSupportFragmentManager().findFragmentById(R.id.fragment_article);
+                if (articleFragment == null || !articleFragment.handleBackPressed()) {
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                    setEnabled(true);
+                }
+            }
+        });
 
         if (savedInstanceState != null) {
             currentArticle = savedInstanceState.getString(CURRENT_ARTICLE);
@@ -185,17 +202,6 @@ public class MainActivity extends AppCompatActivity implements ArticleListFragme
             articleIntent.putExtra(ArticleFragment.FORCE_WEBVIEW, forceWebview);
             startActivity(articleIntent);
         }
-    }
-
-    @Override
-    public void onBackPressed() {
-        if (getResources().getBoolean(R.bool.twoPaneMode)) {
-            ArticleFragment articleFragment = (ArticleFragment) getSupportFragmentManager().findFragmentById(R.id.fragment_article);
-            if (articleFragment != null && articleFragment.handleBackPressed()) {
-                return;
-            }
-        }
-        super.onBackPressed();
     }
 
     @Override

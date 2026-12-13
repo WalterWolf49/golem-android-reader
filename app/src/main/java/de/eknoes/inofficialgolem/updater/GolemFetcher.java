@@ -167,7 +167,7 @@ public class GolemFetcher extends AsyncTask<Void, Float, GolemFetcher.FETCH_STAT
                     null);
             if (cursor.getCount() > 0) {
                 cursor.moveToFirst();
-                id = cursor.getInt(cursor.getColumnIndex(FeedReaderContract.Article.COLUMN_NAME_ID));
+                id = cursor.getInt(cursor.getColumnIndexOrThrow(FeedReaderContract.Article.COLUMN_NAME_ID));
             }
 
             cursor.close();

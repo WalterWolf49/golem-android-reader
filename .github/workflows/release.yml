@@ -1,0 +1,104 @@
+name: Release
+
+# Runs when a GitHub Release is published (not for drafts, not for plain tag pushes).
+# The release's tag must be v<versionName>, e.g. v1.3.0.
+on:
+  release:
+    types: [ published ]
+
+permissions:
+  contents: write  # attach the built files to the release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Check tag matches versionName
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          VERSION_NAME=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle)
+          VERSION_CODE=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle)
+          if [ "$RELEASE_TAG" != "v$VERSION_NAME" ]; then
+            echo "::error::Release tag $RELEASE_TAG does not match versionName $VERSION_NAME in app/build.gradle (expected v$VERSION_NAME)"
+            exit 1
+          fi
+          echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+
+      - name: Decode upload keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "::error::Secret ANDROID_KEYSTORE_BASE64 is not set. See RELEASING.md."
+            exit 1
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload-keystore.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/upload-keystore.jks" >> "$GITHUB_ENV"
+
+      - name: Test, lint and build signed AAB and APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew testDebugUnitTest lintRelease bundleRelease assembleRelease
+
+      - name: Verify signatures
+        run: |
+          AAB=app/build/outputs/bundle/release/app-release.aab
+          APK=app/build/outputs/apk/release/app-release.apk
+          test -f "$APK" || { echo "::error::Signed APK missing; was the release built unsigned?"; exit 1; }
+          jarsigner -verify "$AAB" | grep -q "jar verified." || { echo "::error::AAB is not signed"; exit 1; }
+          APKSIGNER="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner"
+          "$APKSIGNER" verify --print-certs "$APK" | grep -E "certificate (DN|SHA-256)"
+
+      - name: Attach AAB and APK to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh release upload "$RELEASE_TAG" --clobber \
+            app/build/outputs/bundle/release/app-release.aab \
+            app/build/outputs/apk/release/app-release.apk
+
+      - name: Prepare Play release notes
+        run: |
+          # Changelogs live in metadata/<locale>/changelogs/<versionCode>.txt (fastlane layout).
+          mkdir -p whatsnew
+          for dir in metadata/*/; do
+            locale=$(basename "$dir")
+            file="${dir}changelogs/$VERSION_CODE.txt"
+            if [ -f "$file" ]; then cp "$file" "whatsnew/whatsnew-$locale"; fi
+          done
+          ls whatsnew
+
+      # Optional: upload to Google Play once the PLAY_SERVICE_ACCOUNT_JSON secret exists.
+      # Skipped for pre-releases. The first upload of a new app must be done by hand in Play Console.
+      - name: Check for Play credentials
+        id: play
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: echo "configured=$([ -n "$PLAY_SERVICE_ACCOUNT_JSON" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload to Google Play (internal track, draft)
+        if: steps.play.outputs.configured == 'true' && !github.event.release.prerelease
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: tech.yves.inofficialgolem
+          releaseFiles: app/build/outputs/bundle/release/app-release.aab
+          releaseName: ${{ env.VERSION_NAME }}
+          track: internal
+          status: draft
+          whatsNewDirectory: whatsnew
