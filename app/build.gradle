@@ -38,10 +38,10 @@ android {
 
     defaultConfig {
         applicationId = "tech.yves.inofficialgolem"
-        minSdk = 23
+        minSdk = 24
         targetSdk = 36
-        versionCode = 149
-        versionName = "1.9.0"
+        versionCode = 150
+        versionName = "1.9.1"
     }
     buildTypes {
         debug {

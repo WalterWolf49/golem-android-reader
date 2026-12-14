@@ -1,6 +1,5 @@
 package de.eknoes.inofficialgolem.updater
 
-import android.os.Build
 import android.text.Html
 import android.util.Xml
 import org.xmlpull.v1.XmlPullParser
@@ -201,11 +200,7 @@ Pattern.CASE_INSENSITIVE or Pattern.MULTILINE or Pattern.DOTALL)
     }
 
     private fun decodeHTML(str: String?): String {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            Html.fromHtml(str, Html.FROM_HTML_MODE_LEGACY).toString()
-        } else {
-            Html.fromHtml(str).toString()
-        }
+        return Html.fromHtml(str, Html.FROM_HTML_MODE_LEGACY).toString()
     }
 
     internal fun skip(parser: XmlPullParser) {
