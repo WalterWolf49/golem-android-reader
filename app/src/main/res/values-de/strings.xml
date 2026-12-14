@@ -40,8 +40,9 @@
     <string name="sendMail">Schreibe eine Mail</string>
     <string name="take_me_to_store">Bring mich zum Play Store</string>
     <string name="welcome_head">Danke…</string>
-    <string name="welcome_text">dass Sie diesen Reader für Golem.de nutzen. Ich versuche ihn stetig weiterzuentwickeln: Wenn Sie Wünsche oder Anregungen haben, melden Sie sich gerne bei mir.</string>
+    <string name="welcome_text">dass Sie diesen inoffiziellen Golem.de Reader nutzen. Ich versuche ihn stetig weiterzuentwickeln: Wenn Sie Wünsche oder Anregungen haben, melden Sie sich gerne bei mir.</string>
     <string name="welcome_text2">Falls Ihnen die App gefällt, würde ich mich sehr über eine Bewertung freuen. Haben Sie Kritik oder Verbesserungsvorschläge? Dann schreiben Sie mir doch eine E-Mail!</string>
+    <string name="welcome_thanks">Ein besonderer Dank geht an Sönke, der die ursprüngliche App entwickelt hat.</string>
     <string name="write_a_mail">Mail schreiben</string>
     <string name="mobileViewTippText">Golem.de zeigt für Tablets in dieser Größe das Desktop Layout an. Wenn Sie eine kompaktere Artikelansicht nutzen möchten, können Sie das \"Mobile Layout\" auswählen.</string>
     <string name="action_open_comments">Forum im Browser öffnen</string>
@@ -51,7 +52,7 @@
     <string name="how_to_darkmode_content">Mit einem Pur Account, können Sie einen Dark Mode für die Online Inhalte aktivieren.</string>
     <string name="pref_contact_title">Kontakt</string>
     <string name="pref_github_sum">Dies ist keine offizielle golem.de App. Wenn Sie einen Bug melden wollen oder Ideen zur Verbesserung haben, öffnen Sie unser Github Repository</string>
-    <string name="pref_contact_sum">Schreiben Sie mir eine Mail mit Feedback an projekte@eknoes.de</string>
+    <string name="pref_contact_sum">Schreiben Sie mir eine Mail mit Feedback an contact@yves.tech</string>
     <string name="filter_view_golem">Golem.de Artikel öffnen</string>
     <string name="licenses">Lizenzen</string>
     <string name="licenses_summary">Zeige genutzte Komponenten und deren Lizenz an</string>

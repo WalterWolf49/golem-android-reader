@@ -40,8 +40,8 @@ android {
         applicationId = "tech.yves.inofficialgolem"
         minSdk = 23
         targetSdk = 36
-        versionCode = 148
-        versionName = "1.2.10"
+        versionCode = 149
+        versionName = "1.9.0"
     }
     buildTypes {
         debug {

@@ -1,0 +1,3 @@
+* New name: Unofficial Golem Reader
+* Supports Android 16: edge-to-edge display and predictive back gesture
+* New privacy policy and contact address

@@ -1,13 +1,10 @@
-# Golem.de Android App
+# Unofficial Golem Reader
 
-This is an unofficial android application for golem.de.
+This is an unofficial Android app for reading golem.de. It is not affiliated with Golem Media GmbH.
 
-[<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png"
-     alt="Get it on F-Droid"
-     height="80">](https://f-droid.org/packages/de.eknoes.inofficialgolem/)
 [<img src="https://play.google.com/intl/en_us/badges/images/generic/en-play-badge.png"
      alt="Get it on Google Play"
-     height="80">](https://play.google.com/store/apps/details?id=de.eknoes.inofficialgolem)
+     height="80">](https://play.google.com/store/apps/details?id=tech.yves.inofficialgolem)
 
 It currently supports:
 * Offline article for [Golem.de abo user](https://account.golem.de/faq)
@@ -19,4 +16,4 @@ Planned features:
 
 ## Beta Updates in Play Store
 
-To get beta updates in Google Play Store, click [here](https://play.google.com/apps/testing/de.eknoes.inofficialgolem)
+To get beta updates in Google Play Store, click [here](https://play.google.com/apps/testing/tech.yves.inofficialgolem)

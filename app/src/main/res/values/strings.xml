@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name" translatable="false">Golem.de</string>
+    <string name="app_name" translatable="false">Unofficial Golem Reader</string>
     <string name="action_refresh">Refresh</string>
     <string name="refresh_success">Successfully refreshed articles</string>
     <string name="refresh_error_undefined">Error while refreshing articles</string>
@@ -46,13 +46,14 @@
     <string name="choose_share_article">Share article with…</string>
     <string name="choose_share_app">Share app with…</string>
     <string name="welcome_head">Thank you…</string>
-    <string name="welcome_text">For using this Golem.de Reader!
+    <string name="welcome_text">For using this Unofficial Golem.de Reader!
 
         I always try to enhance this app. If you have any wishes let me know.
     </string>
-    <string name="welcome_text2">If you like what I did, I would really appreciate it if you rate this app in the app store. If not, let me know!</string>
-    <string name="welcome_text3" translatable="false">Sönke</string>
-    <string name="take_me_to_store">Take me to the App Store</string>
+    <string name="welcome_text2">If you like what I did, I would really appreciate it if you rate this app in the Play Store. If not, let me know!</string>
+    <string name="welcome_thanks">Special thanks to Sönke for creating the original app.</string>
+    <string name="welcome_text3" translatable="false">Yves</string>
+    <string name="take_me_to_store">Take me to the Play Store</string>
     <string name="write_a_mail">Mail me!</string>
     <string name="sendMail">Write an E-Mail</string>
     <string name="mobileViewTippText">Golem.de shows the desktop layout for Tablets at this size. You can fix this issue by choosing the \"Mobile Layout\".</string>
@@ -64,7 +65,7 @@
     <string name="pref_github_title" translatable="false">Github</string>
     <string name="pref_github_sum">This is not an official golem.de App. If you want to report a bug or have any ideas for improving this application just click here to open our github repository</string>
     <string name="action_settings">Settings</string>
-    <string name="pref_contact_sum">Drop me a mail with feedback at projekte@eknoes.de</string>
+    <string name="pref_contact_sum">Drop me a mail with feedback at contact@yves.tech</string>
 
     <string name="filter_view_golem">Open Golem.de Articles</string>
     <string name="licenses">Licenses</string>

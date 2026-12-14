@@ -1,12 +1,12 @@
 ---
-title: Privacy Policy – Unofficial Golem.de Android App
+title: Privacy Policy – Unofficial Golem Reader
 ---
 
 # Privacy Policy
 
 *Deutsche Fassung weiter unten.*
 
-**App:** Unofficial Golem.de Android reader
+**App:** Unofficial Golem Reader (Android)
 **Developer:** WalterWolf49
 **Contact:** [github.com/WalterWolf49/golem-android-reader/issues](https://github.com/WalterWolf49/golem-android-reader/issues)
 **Last updated:** 13 December 2026
@@ -56,7 +56,7 @@ Questions about this policy: please open an issue at [github.com/WalterWolf49/go
 
 # Datenschutzerklärung
 
-**App:** Inoffizieller Golem.de Android-Reader
+**App:** Unofficial Golem Reader (Android)
 **Entwickler:** WalterWolf49
 **Kontakt:** [github.com/WalterWolf49/golem-android-reader/issues](https://github.com/WalterWolf49/golem-android-reader/issues)
 **Stand:** 13. Dezember 2026
