@@ -1,0 +1,4 @@
+* Neuer Name: Unofficial Golem Reader
+* Unterstützt Android 16: Edge-to-Edge-Darstellung und vorhersagende Zurück-Geste
+* Neue Datenschutzerklärung und Kontaktadresse
+* Erfordert Android 7.0 oder neuer
