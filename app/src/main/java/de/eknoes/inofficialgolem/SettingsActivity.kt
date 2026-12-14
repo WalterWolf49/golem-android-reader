@@ -77,8 +77,8 @@ class SettingsActivity : AppCompatActivity() {
 
                 "start_contact" -> {
                     val intent = Intent(Intent.ACTION_SENDTO).apply {
-                        data = Uri.parse("mailto:projekte@eknoes.de")
-                        putExtra(Intent.EXTRA_SUBJECT, "Golem.de Android App")
+                        data = Uri.parse("mailto:contact@yves.tech")
+                        putExtra(Intent.EXTRA_SUBJECT, "Unofficial Golem Reader")
                         putExtra(Intent.EXTRA_TEXT, "Hi Sönke,")
                     }
                     startActivity(intent)
