@@ -66,17 +66,17 @@ internal class ArticleRepository private constructor(context: Context) {
      * The newest [limit] articles plus every starred article that pass [filter] and are not
      * hidden by [excludeFilter], newest first.
      * Starred articles never drop out of the list because of the limit.
-     * [now] decides which recently read articles the filter still shows.
+     * Read articles with an id in [keepReadIds] pass a filter that hides read articles.
      */
     @JvmOverloads
     fun loadArticles(
         limit: Int,
         filter: ArticleFilter = ArticleFilter(),
         excludeFilter: ExcludeFilter = ExcludeFilter.NONE,
-        now: Long = System.currentTimeMillis(),
+        keepReadIds: Collection<Int> = emptyList(),
     ): List<Article> {
         // The limit picks the newest articles first; the filter then narrows those down.
-        val filterCondition = filter.sqlCondition(now)?.let { " AND ($it)" } ?: ""
+        val filterCondition = filter.sqlCondition(keepReadIds)?.let { " AND ($it)" } ?: ""
         val sql = "SELECT ${LIST_COLUMNS.joinToString()} FROM ${Columns.TABLE_NAME}" +
                 " WHERE (${Columns.COLUMN_NAME_STARRED} = 1 OR ${Columns.COLUMN_NAME_ID} IN" +
                 " (SELECT ${Columns.COLUMN_NAME_ID} FROM ${Columns.TABLE_NAME}" +
@@ -166,8 +166,6 @@ internal class ArticleRepository private constructor(context: Context) {
         val fulltextIndex = getColumnIndex(Columns.COLUMN_NAME_FULLTEXT)
         if (fulltextIndex >= 0) a.fulltext = getString(fulltextIndex)
         a.isRead = getInt(getColumnIndexOrThrow(Columns.COLUMN_NAME_READ)) == 1
-        val readAtIndex = getColumnIndexOrThrow(Columns.COLUMN_NAME_READ_AT)
-        a.readAt = if (isNull(readAtIndex)) null else getLong(readAtIndex)
         a.isStarred = getInt(getColumnIndexOrThrow(Columns.COLUMN_NAME_STARRED)) == 1
     }
 
@@ -184,7 +182,6 @@ internal class ArticleRepository private constructor(context: Context) {
             Columns.COLUMN_NAME_COMMENTNR,
             Columns.COLUMN_NAME_OFFLINE,
             Columns.COLUMN_NAME_READ,
-            Columns.COLUMN_NAME_READ_AT,
             Columns.COLUMN_NAME_STARRED,
         )
 

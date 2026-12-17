@@ -151,10 +151,7 @@ class ArticleRepositoryTest {
         repository().setStarred("starred", true)
         repository().setStarred("readStarred", true)
 
-        // Long after reading, so the grace period for recently read articles is over.
-        val later = System.currentTimeMillis() + ArticleFilter.READ_GRACE_MILLIS + 1000
-        fun load(filter: ArticleFilter) =
-            repository().loadArticles(10, filter, now = later).map { it.url }.toSet()
+        fun load(filter: ArticleFilter) = repository().loadArticles(10, filter).map { it.url }.toSet()
 
         assertEquals(setOf("plain", "read", "starred", "readStarred"), load(ArticleFilter()))
         assertEquals(setOf("plain", "starred"), load(ArticleFilter(hideRead = true)))
@@ -164,18 +161,17 @@ class ArticleRepositoryTest {
     }
 
     @Test
-    fun hideReadKeepsRecentlyReadArticlesForAWhile() {
+    fun hideReadStillShowsReadArticlesItIsToldToKeep() {
         insert("plain", 1000)
         insert("read", 2000)
+        insert("readToo", 3000)
         repository().setRead("read", true)
-        val readAt = repository().findByUrl("read")!!.readAt!!
-        val filter = ArticleFilter(hideRead = true)
+        repository().setRead("readToo", true)
+        val keep = listOf(repository().findByUrl("read")!!.id)
 
-        fun load(now: Long) = repository().loadArticles(10, filter, now = now).map { it.url }.toSet()
+        val urls = repository().loadArticles(10, ArticleFilter(hideRead = true), keepReadIds = keep).map { it.url }
 
-        assertEquals(setOf("plain", "read"), load(readAt))
-        assertEquals(setOf("plain", "read"), load(readAt + ArticleFilter.READ_GRACE_MILLIS))
-        assertEquals(setOf("plain"), load(readAt + ArticleFilter.READ_GRACE_MILLIS + 1))
+        assertEquals(setOf("plain", "read"), urls.toSet())
     }
 
     @Test
