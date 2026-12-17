@@ -7,10 +7,25 @@
               android:orientation="vertical"
                 android:theme="@style/AppTheme">
 
+    <ImageButton
+            android:id="@+id/articleStar"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_alignParentTop="true"
+            android:layout_alignParentEnd="true"
+            android:layout_marginTop="-12dp"
+            android:layout_marginEnd="-12dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/action_star"
+            android:src="@drawable/ic_star_border"
+            android:focusable="false"
+            android:focusableInTouchMode="false"/>
+
     <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:id="@+id/articleSubtitle"
+            android:layout_toStartOf="@id/articleStar"
             android:text="TEST"
             android:textAppearance="@style/TextAppearance.MaterialComponents.Caption"/>
     <TextView
@@ -19,6 +34,7 @@
             android:id="@+id/articleTitle"
             android:text="Test title of this Article"
             android:layout_below="@+id/articleSubtitle"
+            android:layout_toStartOf="@id/articleStar"
             android:textAppearance="@style/AppTheme.Title"/>
     <TextView
             android:layout_width="match_parent"

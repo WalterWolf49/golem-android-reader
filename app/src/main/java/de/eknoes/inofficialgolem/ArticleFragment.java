@@ -176,6 +176,14 @@ public class ArticleFragment extends Fragment {
         super.onCreateOptionsMenu(menu, inflater);
         inflater.inflate(R.menu.menu_webview, menu);
 
+        MenuItem star = menu.findItem(R.id.action_star);
+        if (star != null) {
+            star.setVisible(article != null);
+            boolean starred = article != null && article.isStarred();
+            star.setIcon(starred ? R.drawable.ic_star : R.drawable.ic_star_border);
+            star.setTitle(starred ? R.string.action_unstar : R.string.action_star);
+        }
+
         if(article == null || article.getCommentUrl() == null) {
             MenuItem item = menu.findItem(R.id.action_comments);
             if(item != null) {
@@ -197,6 +205,16 @@ public class ArticleFragment extends Fragment {
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 startActivity(Intent.createChooser(intent, getString(R.string.open_browser)));
             }
+        } else if (id == R.id.action_star) {
+            if (article != null && article.getUrl() != null) {
+                boolean starred = !article.isStarred();
+                String articleUrl = article.getUrl();
+                article.setStarred(starred);
+                ArticleRepository repository = ArticleRepository.get(requireContext());
+                repository.runAsync(() -> repository.setStarred(articleUrl, starred));
+                requireActivity().invalidateOptionsMenu();
+            }
+            return true;
         } else if (id == R.id.action_comments) {
             Log.d(TAG, "onOptionsItemSelected: Open Comments: " + article.getCommentUrl());
             webView.loadUrl(article.getCommentUrl());

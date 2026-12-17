@@ -128,6 +128,18 @@ class ArticleRepositoryTest {
         assertNull(repository().loadArticles(2).first().fulltext)
     }
 
+    @Test
+    fun starredArticlesAreKeptBeyondTheLimit() {
+        insert("old", 1000)
+        insert("new", 3000)
+        insert("mid", 2000)
+        repository().setStarred("old", true)
+
+        val urls = repository().loadArticles(1).map { it.url }
+
+        assertEquals(listOf("new", "old"), urls)
+    }
+
     private companion object {
         const val DB_NAME = "FeedReader.db"
     }

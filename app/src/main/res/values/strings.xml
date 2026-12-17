@@ -81,4 +81,6 @@
     <string name="marked_all_read">Marked %d articles as read</string>
     <string name="nothing_unread">No unread articles</string>
     <string name="undo">Undo</string>
+    <string name="action_star">Star</string>
+    <string name="action_unstar">Remove star</string>
 </resources>

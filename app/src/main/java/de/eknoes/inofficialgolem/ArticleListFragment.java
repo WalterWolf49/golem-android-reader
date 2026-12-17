@@ -2,6 +2,7 @@ package de.eknoes.inofficialgolem;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.os.AsyncTask;
 import android.os.Build;
@@ -9,6 +10,7 @@ import android.os.Bundle;
 import android.preference.PreferenceManager;
 import android.util.Log;
 import android.util.LruCache;
+import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -17,11 +19,14 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.BaseAdapter;
+import android.widget.ImageButton;
 import android.widget.ListView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
+import androidx.core.widget.ImageViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
@@ -246,6 +251,14 @@ public class ArticleListFragment extends Fragment {
             return articles.get(position).getId();
         }
 
+        private ColorStateList themeColor(View view, int attr) {
+            TypedValue value = new TypedValue();
+            view.getContext().getTheme().resolveAttribute(attr, value, true);
+            return value.resourceId != 0
+                    ? ContextCompat.getColorStateList(view.getContext(), value.resourceId)
+                    : ColorStateList.valueOf(value.data);
+        }
+
         @Override
         public View getView(int position, View convertView, ViewGroup parent) {
             View view = convertView;
@@ -270,7 +283,17 @@ public class ArticleListFragment extends Fragment {
 
             image.setImageUrl(art.getImgUrl(), imgLoader);
 
-            // Read articles are dimmed; views are recycled, so always set the alpha.
+            ImageButton star = view.findViewById(R.id.articleStar);
+            boolean starred = art.isStarred();
+            star.setImageResource(starred ? R.drawable.ic_star : R.drawable.ic_star_border);
+            ImageViewCompat.setImageTintList(star, starred
+                    ? ColorStateList.valueOf(ContextCompat.getColor(context, R.color.colorAccent))
+                    : themeColor(star, android.R.attr.textColorSecondary));
+            star.setContentDescription(context.getString(starred ? R.string.action_unstar : R.string.action_star));
+            String url = art.getUrl();
+            star.setOnClickListener(v -> repository.runAsync(() -> repository.setStarred(url, !starred)));
+
+                        // Read articles are dimmed; views are recycled, so always set the alpha.
             float alpha = art.isRead() ? READ_ALPHA : 1f;
             title.setAlpha(alpha);
             subheading.setAlpha(alpha);

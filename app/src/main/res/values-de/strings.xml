@@ -66,4 +66,6 @@
     <string name="marked_all_read">%d Artikel als gelesen markiert</string>
     <string name="nothing_unread">Keine ungelesenen Artikel</string>
     <string name="undo">Rückgängig</string>
+    <string name="action_star">Merken</string>
+    <string name="action_unstar">Nicht mehr merken</string>
 </resources>

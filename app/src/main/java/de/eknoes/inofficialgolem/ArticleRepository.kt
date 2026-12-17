@@ -62,11 +62,15 @@ internal class ArticleRepository private constructor(context: Context) {
         get() = dbHelper.writableDatabase
 
     /**
-     * The newest [limit] articles, newest first.
+     * The newest [limit] articles plus every starred article, newest first.
+     * Starred articles never drop out of the list because of the limit.
      */
     fun loadArticles(limit: Int): List<Article> {
         val sql = "SELECT ${LIST_COLUMNS.joinToString()} FROM ${Columns.TABLE_NAME}" +
-                " ORDER BY ${Columns.COLUMN_NAME_DATE} DESC LIMIT ?"
+                " WHERE ${Columns.COLUMN_NAME_STARRED} = 1 OR ${Columns.COLUMN_NAME_ID} IN" +
+                " (SELECT ${Columns.COLUMN_NAME_ID} FROM ${Columns.TABLE_NAME}" +
+                " ORDER BY ${Columns.COLUMN_NAME_DATE} DESC LIMIT ?)" +
+                " ORDER BY ${Columns.COLUMN_NAME_DATE} DESC"
         return db.rawQuery(sql, arrayOf(limit.coerceAtLeast(0).toString())).use { cursor ->
             buildList { while (cursor.moveToNext()) add(cursor.toArticle()) }
         }
