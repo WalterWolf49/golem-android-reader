@@ -2,6 +2,8 @@ package de.eknoes.inofficialgolem
 
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
@@ -21,6 +23,7 @@ import de.eknoes.inofficialgolem.FeedReaderContract.Article as Columns
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -246,6 +249,22 @@ class ArticleListFragmentTest {
                 list.settle()
                 assertEquals(position + 3, list.firstVisible())
                 assertEquals(firstTitle, list.getChildAt(0).findViewById<TextView>(R.id.articleTitle).text.toString())
+            }
+        }
+    }
+
+    @Test
+    fun upButtonReturnsToTheOpenListInsteadOfStartingANewOne() {
+        val opened = Intent(context, ArticleView::class.java)
+            .setData(Uri.parse("https://www.golem.de/many1.html"))
+        ActivityScenario.launch<ArticleView>(opened).use { scenario ->
+            scenario.onActivity { activity ->
+                // Opened from the list: Up just closes the article, like Back.
+                shadowOf(activity).setIsTaskRoot(false)
+                assertFalse(activity.supportShouldUpRecreateTask(activity.supportParentActivityIntent!!))
+                assertTrue(activity.onSupportNavigateUp())
+                assertTrue(activity.isFinishing)
+                assertNull(shadowOf(activity).nextStartedActivity)
             }
         }
     }

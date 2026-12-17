@@ -51,6 +51,22 @@ public class ArticleView extends AppCompatActivity {
 
     }
 
+    /**
+     * Up returns to the list that is already open, like Back, so it keeps its scroll position.
+     * Navigating up to the manifest parent would replace that list with a new one at the top.
+     * Only when this screen was opened from outside the app (a golem.de link) is there no list
+     * to return to; then Up opens the list as before.
+     */
+    @Override
+    public boolean onSupportNavigateUp() {
+        Intent upIntent = getSupportParentActivityIntent();
+        if (isTaskRoot() || upIntent == null || supportShouldUpRecreateTask(upIntent)) {
+            return super.onSupportNavigateUp();
+        }
+        finish();
+        return true;
+    }
+
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         // Inflate the menu; this adds items to the action bar if it is present.

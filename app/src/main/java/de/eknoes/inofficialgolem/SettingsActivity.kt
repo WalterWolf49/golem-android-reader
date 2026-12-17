@@ -30,6 +30,14 @@ class SettingsActivity : AppCompatActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
     }
 
+    /** Up returns to the open list like Back, so the list keeps its scroll position (see ArticleView). */
+    override fun onSupportNavigateUp(): Boolean {
+        val upIntent = supportParentActivityIntent
+        if (isTaskRoot || upIntent == null || supportShouldUpRecreateTask(upIntent)) return super.onSupportNavigateUp()
+        finish()
+        return true
+    }
+
     class SettingsFragment : PreferenceFragmentCompat() {
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             setPreferencesFromResource(R.xml.preferences, rootKey)
