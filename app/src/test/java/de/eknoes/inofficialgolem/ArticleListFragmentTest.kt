@@ -40,6 +40,7 @@ class ArticleListFragmentTest {
 
     @Before
     fun setUp() {
+        ArticleListFragment.forgetPositionForTests()
         context = ApplicationProvider.getApplicationContext()
         ArticleRepository.resetForTests()
         context.deleteDatabase("FeedReader.db")
@@ -265,6 +266,46 @@ class ArticleListFragmentTest {
                 assertTrue(activity.onSupportNavigateUp())
                 assertTrue(activity.isFinishing)
                 assertNull(shadowOf(activity).nextStartedActivity)
+            }
+        }
+    }
+
+    @Test
+    fun aNewListScreenContinuesWhereTheLastOneWasLeft() {
+        insertMany()
+        val position = ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scrolledList(scenario).also {
+                scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+            }
+        }
+
+        // Like Up starting a fresh list screen in the same app process.
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val list = activity.findViewById<RecyclerView>(R.id.articleList)
+                waitUntil { list.childCount > 0 }
+                list.settle()
+                assertEquals(position, list.firstVisible())
+            }
+        }
+    }
+
+    @Test
+    fun keepsTheArticleInViewWhenARefreshRanWhileAway() {
+        insertMany()
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            val position = scrolledList(scenario)
+            scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+
+            // Newer articles arrive while the article screen is open.
+            for (i in 1..3) insert("https://www.golem.de/new$i.html", "Neu $i", 100_000L + i)
+
+            scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+            scenario.onActivity { activity ->
+                val list = activity.findViewById<RecyclerView>(R.id.articleList)
+                waitUntil { list.adapter!!.itemCount == 45 }
+                list.settle()
+                assertEquals(position + 3, list.firstVisible())
             }
         }
     }

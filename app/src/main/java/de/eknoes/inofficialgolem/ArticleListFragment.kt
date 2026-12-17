@@ -23,6 +23,7 @@ import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.TextView
 import androidx.annotation.DrawableRes
+import androidx.annotation.VisibleForTesting
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.withClip
 import androidx.core.view.MenuItemCompat
@@ -33,6 +34,7 @@ import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.ItemTouchHelper
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
@@ -55,6 +57,10 @@ class ArticleListFragment : Fragment(R.layout.fragment_articlelist) {
     private var adapter: ArticleAdapter? = null
     private var swipeLayout: SwipeRefreshLayout? = null
     private var emptyText: TextView? = null
+    private var list: RecyclerView? = null
+
+    /** Where to scroll once the next load has finished; see [restorePosition]. */
+    private var pendingPosition: ListPosition? = null
     private var listener: OnArticleSelectedListener? = null
     private val reloadList = Runnable { reload() }
 
@@ -95,16 +101,26 @@ class ArticleListFragment : Fragment(R.layout.fragment_articlelist) {
         articleAdapter.stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
         adapter = articleAdapter
         val list = view.findViewById<RecyclerView>(R.id.articleList)
+        this.list = list
         list.adapter = articleAdapter
         list.addItemDecoration(DividerItemDecoration(list.context, DividerItemDecoration.VERTICAL))
         ItemTouchHelper(SwipeCallback(requireContext())).attachToRecyclerView(list)
 
         swipeLayout?.setOnRefreshListener { refresh(true) }
+
+        pendingPosition = savedInstanceState?.getIntArray(STATE_POSITION)?.let(ListPosition::fromArray)
+            ?: lastPosition
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        (capturePosition() ?: lastPosition)?.let { outState.putIntArray(STATE_POSITION, it.toArray()) }
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
         adapter = null
+        list = null
         swipeLayout = null
         emptyText = null
     }
@@ -112,12 +128,41 @@ class ArticleListFragment : Fragment(R.layout.fragment_articlelist) {
     override fun onStart() {
         super.onStart()
         repository.addListener(reloadList)
+        if (pendingPosition == null) pendingPosition = lastPosition
         reload()
     }
 
     override fun onStop() {
         super.onStop()
         repository.removeListener(reloadList)
+        capturePosition()?.let { lastPosition = it }
+    }
+
+    /** The article at the top of the list and how far it is scrolled, or null if nothing is shown. */
+    private fun capturePosition(): ListPosition? {
+        val list = list ?: return null
+        val layoutManager = list.layoutManager as? LinearLayoutManager ?: return null
+        val index = layoutManager.findFirstVisibleItemPosition()
+        val article = adapter?.currentList?.getOrNull(index) ?: return null
+        val offset = (layoutManager.findViewByPosition(index)?.top ?: 0) - list.paddingTop
+        return ListPosition(article.id, index, offset)
+    }
+
+    /**
+     * Scrolls back to the article that was at the top when the list was left, wherever it is in
+     * the reloaded list. Whatever reset the list meanwhile (a new screen, Android restoring the
+     * app, a refresh), the reader is back where they were. If that article is gone, for example
+     * hidden by a filter, the list goes to the same index instead.
+     */
+    private fun restorePosition() {
+        val position = pendingPosition ?: return
+        val items = adapter?.currentList ?: return
+        val layoutManager = list?.layoutManager as? LinearLayoutManager ?: return
+        if (items.isEmpty()) return
+        pendingPosition = null
+        val index = items.indexOfFirst { it.id == position.articleId }
+            .takeIf { it >= 0 } ?: position.index.coerceAtMost(items.size - 1)
+        layoutManager.scrollToPositionWithOffset(index, position.offset)
     }
 
     override fun onResume() {
@@ -165,7 +210,7 @@ class ArticleListFragment : Fragment(R.layout.fragment_articlelist) {
         val repository = ArticleRepository.get(context)
         repository.runAsync({ repository.loadArticles(limit, filter, excludeFilter) }) { loaded ->
             val articleAdapter = adapter ?: return@runAsync
-            articleAdapter.submitList(loaded)
+            articleAdapter.submitList(loaded) { restorePosition() }
             showEmptyText(loaded.isEmpty(), filter.isActive)
         }
     }
@@ -473,14 +518,37 @@ class ArticleListFragment : Fragment(R.layout.fragment_articlelist) {
         }
     }
 
-    private companion object {
-        const val TAG = "ArticleListFragment"
-        const val READ_ALPHA = 0.5f
+    private data class ListPosition(val articleId: Int, val index: Int, val offset: Int) {
+        fun toArray() = intArrayOf(articleId, index, offset)
+
+        companion object {
+            fun fromArray(values: IntArray) =
+                if (values.size == 3) ListPosition(values[0], values[1], values[2]) else null
+        }
+    }
+
+    internal companion object {
+        private const val STATE_POSITION = "list_position"
+
+        /**
+         * The position when a list was last left, kept for as long as the app's process lives:
+         * a new list screen (for example after Up) continues there, a fresh app start does not.
+         */
+        private var lastPosition: ListPosition? = null
+
+        /** Forgets the remembered list position, so each test starts at the top. */
+        @VisibleForTesting
+        fun forgetPositionForTests() {
+            lastPosition = null
+        }
+
+        private const val TAG = "ArticleListFragment"
+        private const val READ_ALPHA = 0.5f
 
         /** How far, as a fraction of the item's width, a swipe must go to act on release. */
-        const val ACTION_FRACTION = 0.3f
+        private const val ACTION_FRACTION = 0.3f
 
-        val DIFF = object : DiffUtil.ItemCallback<Article>() {
+        private val DIFF = object : DiffUtil.ItemCallback<Article>() {
             override fun areItemsTheSame(oldItem: Article, newItem: Article) = oldItem.id == newItem.id
 
             override fun areContentsTheSame(oldItem: Article, newItem: Article) =
