@@ -301,7 +301,8 @@ public class ArticleListFragment extends Fragment {
             SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
             int limit = prefs.getInt("article_limit", 200);
             ArticleFilter filter = ArticleFilter.fromPreferences(prefs);
-            repository.runAsync(() -> repository.loadArticles(limit, filter), loaded -> {
+            TitleFilter titleFilter = TitleFilter.fromPreferences(prefs);
+            repository.runAsync(() -> repository.loadArticles(limit, filter, titleFilter), loaded -> {
                 articles = loaded;
                 notifyDataSetChanged();
                 updateEmptyText(loaded.isEmpty(), filter.isActive());

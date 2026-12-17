@@ -3,11 +3,13 @@ package de.eknoes.inofficialgolem
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.text.InputType
 import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.EditTextPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceManager
+import androidx.preference.SwitchPreferenceCompat
 import de.eknoes.inofficialgolem.ArticleFragment.FORCE_WEBVIEW
 import de.eknoes.inofficialgolem.ArticleFragment.NO_ARTICLE
 
@@ -32,11 +34,46 @@ class SettingsActivity : AppCompatActivity() {
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             setPreferencesFromResource(R.xml.preferences, rootKey)
 
+            setUpExcludePatterns()
+
             val aboKey = findPreference<EditTextPreference>("abo_key")
             aboKey?.setOnPreferenceChangeListener { _: Preference, _: Any ->
                 PreferenceManager.getDefaultSharedPreferences(requireContext()).edit().putLong("last_refresh", 0).apply()
                 true
             }
+        }
+
+        private fun setUpExcludePatterns() {
+            val patterns = findPreference<EditTextPreference>(TitleFilter.PREF_PATTERNS) ?: return
+            val regex = findPreference<SwitchPreferenceCompat>(TitleFilter.PREF_REGEX) ?: return
+
+            patterns.setOnBindEditTextListener { editText ->
+                editText.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                editText.isSingleLine = false
+                editText.minLines = 3
+                editText.setSelection(editText.text.length)
+            }
+            updateExcludeSummary(patterns, patterns.text, regex.isChecked)
+            patterns.setOnPreferenceChangeListener { _, newValue ->
+                updateExcludeSummary(patterns, newValue as String?, regex.isChecked)
+                true
+            }
+            regex.setOnPreferenceChangeListener { _, newValue ->
+                updateExcludeSummary(patterns, patterns.text, newValue as Boolean)
+                true
+            }
+        }
+
+        private fun updateExcludeSummary(preference: Preference, text: String?, regex: Boolean) {
+            val filter = TitleFilter.parse(text, regex)
+            val summary = StringBuilder(
+                if (filter.patternCount == 0 && filter.invalidPatterns.isEmpty()) getString(R.string.pref_exclude_none)
+                else resources.getQuantityString(R.plurals.pref_exclude_count, filter.patternCount, filter.patternCount)
+            )
+            for (invalid in filter.invalidPatterns) {
+                summary.append('\n').append(getString(R.string.pref_exclude_invalid, invalid))
+            }
+            preference.summary = summary
         }
 
         override fun onPreferenceTreeClick(preference: Preference): Boolean {

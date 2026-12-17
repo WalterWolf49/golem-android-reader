@@ -62,11 +62,16 @@ internal class ArticleRepository private constructor(context: Context) {
         get() = dbHelper.writableDatabase
 
     /**
-     * The newest [limit] articles plus every starred article that pass [filter], newest first.
+     * The newest [limit] articles plus every starred article that pass [filter] and are not
+     * hidden by [titleFilter], newest first.
      * Starred articles never drop out of the list because of the limit.
      */
     @JvmOverloads
-    fun loadArticles(limit: Int, filter: ArticleFilter = ArticleFilter()): List<Article> {
+    fun loadArticles(
+        limit: Int,
+        filter: ArticleFilter = ArticleFilter(),
+        titleFilter: TitleFilter = TitleFilter.NONE,
+    ): List<Article> {
         // The limit picks the newest articles first; the filter then narrows those down.
         val filterCondition = filter.sqlCondition()?.let { " AND ($it)" } ?: ""
         val sql = "SELECT ${LIST_COLUMNS.joinToString()} FROM ${Columns.TABLE_NAME}" +
@@ -76,7 +81,13 @@ internal class ArticleRepository private constructor(context: Context) {
                 filterCondition +
                 " ORDER BY ${Columns.COLUMN_NAME_DATE} DESC"
         return db.rawQuery(sql, arrayOf(limit.coerceAtLeast(0).toString())).use { cursor ->
-            buildList { while (cursor.moveToNext()) add(cursor.toArticle()) }
+            buildList {
+                while (cursor.moveToNext()) {
+                    // Title patterns can be regular expressions, which SQLite cannot evaluate.
+                    val article = cursor.toArticle()
+                    if (!titleFilter.excludes(article)) add(article)
+                }
+            }
         }
     }
 

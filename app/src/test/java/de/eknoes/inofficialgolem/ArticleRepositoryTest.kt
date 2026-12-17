@@ -173,6 +173,16 @@ class ArticleRepositoryTest {
         assertTrue(filter.isActive)
     }
 
+    @Test
+    fun titleFilterHidesMatchingArticles() {
+        insert("a", 1000, title = "Neues iPhone")
+        insert("b", 2000, title = "Neuer Kernel")
+
+        val urls = repository().loadArticles(10, ArticleFilter(), TitleFilter.parse("IPHONE", false)).map { it.url }
+
+        assertEquals(listOf("b"), urls)
+    }
+
     private companion object {
         const val DB_NAME = "FeedReader.db"
     }

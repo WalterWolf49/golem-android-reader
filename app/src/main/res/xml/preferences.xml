@@ -34,6 +34,20 @@
         app:title="@string/synchronize_only_if_wi_fi_is_available" />
 </PreferenceCategory>
     <PreferenceCategory
+            app:key="filter_category"
+            app:title="@string/pref_filter_title">
+        <androidx.preference.EditTextPreference
+                app:key="exclude_patterns"
+                app:title="@string/pref_exclude_patterns"
+                app:dialogMessage="@string/pref_exclude_patterns_dialog"
+                android:icon="@drawable/ic_filter"/>
+        <androidx.preference.SwitchPreferenceCompat
+                app:key="exclude_regex"
+                app:defaultValue="false"
+                app:title="@string/pref_exclude_regex"
+                app:summary="@string/pref_exclude_regex_sum"/>
+    </PreferenceCategory>
+    <PreferenceCategory
             app:key="accessibility_category"
         app:title="@string/pref_access">
         <Preference
