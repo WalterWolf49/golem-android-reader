@@ -90,6 +90,9 @@ class ArticleListFragment : Fragment(R.layout.fragment_articlelist) {
         emptyText = view.findViewById(R.id.emptyText)
 
         val articleAdapter = ArticleAdapter(requireContext())
+        // The articles load in the background. Restoring the scroll position (after Android
+        // recreated the app) must wait for them, or it is applied to an empty list and lost.
+        articleAdapter.stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
         adapter = articleAdapter
         val list = view.findViewById<RecyclerView>(R.id.articleList)
         list.adapter = articleAdapter

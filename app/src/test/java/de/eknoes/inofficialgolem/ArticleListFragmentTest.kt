@@ -187,6 +187,87 @@ class ArticleListFragmentTest {
         }
     }
 
+    private fun insertMany() {
+        for (i in 1..40) insert("https://www.golem.de/many$i.html", "Artikel $i", 10_000L + i)
+    }
+
+    private fun RecyclerView.firstVisible(): Int =
+        (layoutManager as androidx.recyclerview.widget.LinearLayoutManager).findFirstVisibleItemPosition()
+
+    private fun scrolledList(scenario: ActivityScenario<MainActivity>): Int {
+        var position = -1
+        scenario.onActivity { activity ->
+            val list = activity.findViewById<RecyclerView>(R.id.articleList)
+            waitUntil { list.childCount > 0 }
+            list.scrollToPosition(20)
+            list.settle()
+            position = list.firstVisible()
+        }
+        assertTrue("scrolled down, at $position", position > 5)
+        return position
+    }
+
+    @Test
+    fun keepsPositionWhenComingBackToTheList() {
+        insertMany()
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            val position = scrolledList(scenario)
+
+            // Like opening an article or minimizing the app, then coming back.
+            scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+            scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+
+            scenario.onActivity { activity ->
+                val list = activity.findViewById<RecyclerView>(R.id.articleList)
+                list.settle()
+                assertEquals(position, list.firstVisible())
+            }
+        }
+    }
+
+    @Test
+    fun keepsTheSameArticleInViewWhenARefreshAddsNewerOnes() {
+        insertMany()
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            val position = scrolledList(scenario)
+            var firstTitle = ""
+            scenario.onActivity { activity ->
+                val list = activity.findViewById<RecyclerView>(R.id.articleList)
+                firstTitle = list.getChildAt(0).findViewById<TextView>(R.id.articleTitle).text.toString()
+            }
+
+            // Like the automatic refresh on returning to the app bringing three new articles.
+            for (i in 1..3) insert("https://www.golem.de/new$i.html", "Neu $i", 100_000L + i)
+            ArticleRepository.get(context).articlesUpdated()
+
+            scenario.onActivity { activity ->
+                val list = activity.findViewById<RecyclerView>(R.id.articleList)
+                waitUntil { list.adapter!!.itemCount == 45 }
+                list.settle()
+                assertEquals(position + 3, list.firstVisible())
+                assertEquals(firstTitle, list.getChildAt(0).findViewById<TextView>(R.id.articleTitle).text.toString())
+            }
+        }
+    }
+
+    @Test
+    fun keepsPositionWhenTheActivityIsRecreated() {
+        insertMany()
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            val position = scrolledList(scenario)
+
+            // Like Android dropping the minimized app and restoring it.
+            scenario.recreate()
+
+            scenario.onActivity { activity ->
+                val list = activity.findViewById<RecyclerView>(R.id.articleList)
+                waitUntil { list.childCount > 0 }
+                list.settle()
+                assertEquals(position, list.firstVisible())
+            }
+        }
+    }
+
     @Test
     fun hideReadFilterRemovesReadArticlesAndExplainsAnEmptyList() {
         ArticleRepository.get(context).setRead("https://www.golem.de/a.html", true)
