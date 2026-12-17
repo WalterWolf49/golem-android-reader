@@ -64,6 +64,9 @@ class ArticleListFragment : Fragment(R.layout.fragment_articlelist) {
     private var listener: OnArticleSelectedListener? = null
     private val reloadList = Runnable { reload() }
 
+    /** Reloads once a recently read article's grace period ends, so the filter hides it. */
+    private val expireRead = Runnable { reload() }
+
     private val repository: ArticleRepository
         get() = ArticleRepository.get(requireContext())
 
@@ -135,6 +138,7 @@ class ArticleListFragment : Fragment(R.layout.fragment_articlelist) {
     override fun onStop() {
         super.onStop()
         repository.removeListener(reloadList)
+        list?.removeCallbacks(expireRead)
         capturePosition()?.let { lastPosition = it }
     }
 
@@ -212,7 +216,21 @@ class ArticleListFragment : Fragment(R.layout.fragment_articlelist) {
             val articleAdapter = adapter ?: return@runAsync
             articleAdapter.submitList(loaded) { restorePosition() }
             showEmptyText(loaded.isEmpty(), filter.isActive)
+            scheduleReadExpiry(loaded, filter)
         }
+    }
+
+    /**
+     * While read articles are hidden, the list still shows those read in the last few minutes
+     * (see [ArticleFilter.READ_GRACE_MILLIS]). Reloads when the first of them should go.
+     */
+    private fun scheduleReadExpiry(loaded: List<Article>, filter: ArticleFilter) {
+        val list = list ?: return
+        list.removeCallbacks(expireRead)
+        if (!filter.hideRead) return
+        val firstExpiry = loaded.filter { it.isRead }.mapNotNull { it.readAt }.minOrNull() ?: return
+        val delay = firstExpiry + ArticleFilter.READ_GRACE_MILLIS - System.currentTimeMillis()
+        list.postDelayed(expireRead, delay.coerceAtLeast(0) + EXPIRY_SLACK_MILLIS)
     }
 
     /** Shows a hint when the list is empty: either nothing is fetched yet or the filter hides everything. */
@@ -544,6 +562,9 @@ class ArticleListFragment : Fragment(R.layout.fragment_articlelist) {
 
         private const val TAG = "ArticleListFragment"
         private const val READ_ALPHA = 0.5f
+
+        /** Waits a little past the grace period, so the reload surely finds the article expired. */
+        private const val EXPIRY_SLACK_MILLIS = 500L
 
         /** How far, as a fraction of the item's width, a swipe must go to act on release. */
         private const val ACTION_FRACTION = 0.3f

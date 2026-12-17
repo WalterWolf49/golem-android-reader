@@ -14,10 +14,16 @@ internal data class ArticleFilter(
     val isActive: Boolean
         get() = hideRead || starred != Starred.ALL
 
-    /** The SQL condition for this filter, or null when it shows everything. Contains no user input. */
-    fun sqlCondition(): String? {
+    /**
+     * The SQL condition for this filter, or null when it shows everything. Contains no user input.
+     * Hiding read articles keeps those read in the last [READ_GRACE_MILLIS] before [now], so an
+     * article does not vanish the moment it is opened or marked read.
+     */
+    fun sqlCondition(now: Long = System.currentTimeMillis()): String? {
         val parts = buildList {
-            if (hideRead) add("${Columns.COLUMN_NAME_READ} = 0")
+            if (hideRead) {
+                add("(${Columns.COLUMN_NAME_READ} = 0 OR ${Columns.COLUMN_NAME_READ_AT} >= ${now - READ_GRACE_MILLIS})")
+            }
             when (starred) {
                 Starred.ONLY -> add("${Columns.COLUMN_NAME_STARRED} = 1")
                 Starred.HIDE -> add("${Columns.COLUMN_NAME_STARRED} = 0")
@@ -39,6 +45,9 @@ internal data class ArticleFilter(
     fun withStarred(starred: Starred) = copy(starred = starred)
 
     companion object {
+        /** How long a read article stays in the list while read articles are hidden. */
+        const val READ_GRACE_MILLIS = 2 * 60 * 1000L
+
         private const val PREF_HIDE_READ = "filter_hide_read"
         private const val PREF_STARRED = "filter_starred"
 

@@ -20,6 +20,8 @@ internal class Article : GolemItem() {
     var commentUrl: String? = null
     var commentNr: String? = null
     var isRead = false
+    /** When the article was marked read, in epoch milliseconds, or null if unread or unknown. */
+    var readAt: Long? = null
     var isStarred = false
 
     fun getDate(): Date {

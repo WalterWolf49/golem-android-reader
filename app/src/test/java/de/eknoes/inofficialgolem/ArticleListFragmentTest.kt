@@ -332,6 +332,7 @@ class ArticleListFragmentTest {
     fun hideReadFilterRemovesReadArticlesAndExplainsAnEmptyList() {
         ArticleRepository.get(context).setRead("https://www.golem.de/a.html", true)
         ArticleRepository.get(context).setRead("https://www.golem.de/b.html", true)
+        readLongAgo()
         ArticleFilter(hideRead = true).save(PreferenceManager.getDefaultSharedPreferences(context))
 
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
@@ -342,5 +343,33 @@ class ArticleListFragmentTest {
                 assertFalse(activity.findViewById<RecyclerView>(R.id.articleList).childCount > 0)
             }
         }
+    }
+
+    @Test
+    fun hideReadFilterKeepsAnArticleJustReadUntilItsGracePeriodEnds() {
+        ArticleFilter(hideRead = true).save(PreferenceManager.getDefaultSharedPreferences(context))
+
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val list = activity.findViewById<RecyclerView>(R.id.articleList)
+                waitUntil { list.childCount == 2 }
+
+                ArticleRepository.get(context).setRead("https://www.golem.de/a.html", true)
+                // Shown dimmed as read, but still in the list.
+                waitUntil { list.getChildAt(0)?.findViewById<TextView>(R.id.articleTitle)?.alpha == 0.5f }
+                assertEquals(2, list.adapter!!.itemCount)
+
+                readLongAgo()
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ArticleFilter.READ_GRACE_MILLIS + 1000))
+                waitUntil { list.adapter!!.itemCount == 1 }
+            }
+        }
+    }
+
+    /** Moves every read time back past the grace period, as if the articles were read long ago. */
+    private fun readLongAgo() {
+        val values = ContentValues().apply { put(Columns.COLUMN_NAME_READ_AT, 0L) }
+        FeedReaderDbHelper.getInstance(context).writableDatabase
+            .update(Columns.TABLE_NAME, values, "${Columns.COLUMN_NAME_READ} = 1", null)
     }
 }
