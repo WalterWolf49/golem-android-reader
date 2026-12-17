@@ -13,6 +13,7 @@ import android.os.Bundle
 import android.util.Log
 import android.util.LruCache
 import android.util.TypedValue
+import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuInflater
@@ -42,6 +43,7 @@ import com.google.android.material.snackbar.Snackbar
 import de.eknoes.inofficialgolem.updater.GolemFetcher
 import de.eknoes.inofficialgolem.utils.NetworkUtils
 import java.text.DateFormat
+import kotlin.math.abs
 
 /**
  * The article list. Swiping an item right toggles its star, swiping it left toggles read;
@@ -281,6 +283,12 @@ class ArticleListFragment : Fragment(R.layout.fragment_articlelist) {
 
     // endregion
 
+    /**
+     * Swipe actions. The swipe never completes in ItemTouchHelper's sense: an item that
+     * ItemTouchHelper considers swiped stays drawn off-screen until it leaves the list, and
+     * these items stay. Instead the item always slides back when released, and the action
+     * runs once it is back if it was dragged past [ACTION_FRACTION] of its width.
+     */
     private inner class SwipeCallback(context: Context) :
         ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT) {
 
@@ -289,21 +297,31 @@ class ArticleListFragment : Fragment(R.layout.fragment_articlelist) {
         private val paint = Paint()
         private val iconMargin = (24 * context.resources.displayMetrics.density).toInt()
 
+        /** The item dragged far enough to act on release, and in which direction (true = right). */
+        private var armed: RecyclerView.ViewHolder? = null
+        private var armedRight = false
+
         override fun onMove(
             recyclerView: RecyclerView,
             viewHolder: RecyclerView.ViewHolder,
             target: RecyclerView.ViewHolder,
         ) = false
 
-        override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
-            val articleAdapter = adapter ?: return
+        // Never let ItemTouchHelper finish a swipe, neither by distance nor by a fling.
+        override fun getSwipeThreshold(viewHolder: RecyclerView.ViewHolder) = Float.MAX_VALUE
+
+        override fun getSwipeEscapeVelocity(defaultValue: Float) = Float.MAX_VALUE
+
+        override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) = Unit
+
+        /** Called once the released item has slid back: act if it was dragged far enough. */
+        override fun clearView(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder) {
+            super.clearView(recyclerView, viewHolder)
+            if (armed !== viewHolder) return
+            armed = null
             val position = viewHolder.bindingAdapterPosition
-            if (position == RecyclerView.NO_POSITION) return
-            val article = articleAdapter.currentList[position]
-            // Slide the item back in; the reload after the change shows its new state,
-            // or removes it if the filter now hides it.
-            articleAdapter.notifyItemChanged(position)
-            if (direction == ItemTouchHelper.RIGHT) toggleStarred(article) else toggleRead(article)
+            val article = adapter?.currentList?.getOrNull(position) ?: return
+            if (armedRight) toggleStarred(article) else toggleRead(article)
         }
 
         override fun onChildDraw(
@@ -312,32 +330,56 @@ class ArticleListFragment : Fragment(R.layout.fragment_articlelist) {
         ) {
             val position = viewHolder.bindingAdapterPosition
             val articleAdapter = adapter
-            if (actionState == ItemTouchHelper.ACTION_STATE_SWIPE && dX != 0f
+            if (actionState == ItemTouchHelper.ACTION_STATE_SWIPE
                 && articleAdapter != null && position != RecyclerView.NO_POSITION) {
                 val article = articleAdapter.currentList[position]
                 val item = viewHolder.itemView
                 val right = dX > 0
-                paint.color = if (right) starColor else readColor
-                val left = if (right) item.left.toFloat() else item.right + dX
-                val end = if (right) item.left + dX else item.right.toFloat()
-                c.drawRect(left, item.top.toFloat(), end, item.bottom.toFloat(), paint)
 
-                @DrawableRes val iconRes = when {
-                    right && article.isStarred -> R.drawable.ic_star_border
-                    right -> R.drawable.ic_star
-                    article.isRead -> R.drawable.ic_mark_unread
-                    else -> R.drawable.ic_done
+                if (isCurrentlyActive) {
+                    val pastThreshold = abs(dX) >= item.width * ACTION_FRACTION
+                    if (pastThreshold && (armed !== viewHolder || armedRight != right)) {
+                        item.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                        armed = viewHolder
+                        armedRight = right
+                    } else if (!pastThreshold && armed === viewHolder) {
+                        armed = null
+                    }
                 }
-                ContextCompat.getDrawable(recyclerView.context, iconRes)?.mutate()?.let { icon ->
-                    icon.setTint(Color.WHITE)
-                    val top = item.top + (item.height - icon.intrinsicHeight) / 2
-                    val iconLeft = if (right) item.left + iconMargin
-                    else item.right - iconMargin - icon.intrinsicWidth
-                    icon.setBounds(iconLeft, top, iconLeft + icon.intrinsicWidth, top + icon.intrinsicHeight)
-                    c.withClip(left, item.top.toFloat(), end, item.bottom.toFloat()) { icon.draw(c) }
+
+                if (dX != 0f) {
+                    drawBackground(c, recyclerView, item, article, dX, right,
+                        isCurrentlyActive && armed === viewHolder)
                 }
             }
             super.onChildDraw(c, recyclerView, viewHolder, dX, dY, actionState, isCurrentlyActive)
+        }
+
+        private fun drawBackground(
+            c: Canvas, recyclerView: RecyclerView, item: View, article: Article,
+            dX: Float, right: Boolean, armedNow: Boolean,
+        ) {
+            paint.color = if (right) starColor else readColor
+            // Faint until the drag is far enough to act, so it is clear when letting go will do something.
+            paint.alpha = if (armedNow) 255 else 110
+            val left = if (right) item.left.toFloat() else item.right + dX
+            val end = if (right) item.left + dX else item.right.toFloat()
+            c.drawRect(left, item.top.toFloat(), end, item.bottom.toFloat(), paint)
+
+            @DrawableRes val iconRes = when {
+                right && article.isStarred -> R.drawable.ic_star_border
+                right -> R.drawable.ic_star
+                article.isRead -> R.drawable.ic_mark_unread
+                else -> R.drawable.ic_done
+            }
+            ContextCompat.getDrawable(recyclerView.context, iconRes)?.mutate()?.let { icon ->
+                icon.setTint(Color.WHITE)
+                val top = item.top + (item.height - icon.intrinsicHeight) / 2
+                val iconLeft = if (right) item.left + iconMargin
+                else item.right - iconMargin - icon.intrinsicWidth
+                icon.setBounds(iconLeft, top, iconLeft + icon.intrinsicWidth, top + icon.intrinsicHeight)
+                c.withClip(left, item.top.toFloat(), end, item.bottom.toFloat()) { icon.draw(c) }
+            }
         }
     }
 
@@ -431,6 +473,9 @@ class ArticleListFragment : Fragment(R.layout.fragment_articlelist) {
     private companion object {
         const val TAG = "ArticleListFragment"
         const val READ_ALPHA = 0.5f
+
+        /** How far, as a fraction of the item's width, a swipe must go to act on release. */
+        const val ACTION_FRACTION = 0.3f
 
         val DIFF = object : DiffUtil.ItemCallback<Article>() {
             override fun areItemsTheSame(oldItem: Article, newItem: Article) = oldItem.id == newItem.id

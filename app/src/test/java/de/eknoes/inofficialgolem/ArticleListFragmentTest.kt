@@ -2,12 +2,17 @@ package de.eknoes.inofficialgolem
 
 import android.content.ContentValues
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.os.Looper
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.view.View
 import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.preference.PreferenceManager
+import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -22,6 +27,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.time.Duration
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36])
@@ -102,6 +108,81 @@ class ArticleListFragmentTest {
                 waitUntil { list.getChildAt(0).findViewById<View>(R.id.articleTitle).alpha < 1f }
                 list.performAction(0, context.getString(R.string.action_mark_unread))
                 waitUntil { !ArticleRepository.get(context).findByUrl("https://www.golem.de/a.html")!!.isRead }
+            }
+        }
+    }
+
+    /** Drags the item at [position] horizontally by [fraction] of its width, like a finger would. */
+    private fun RecyclerView.swipe(position: Int, fraction: Float) {
+        val item = getChildAt(position)
+        val y = item.top + item.height / 2f
+        val startX = width / 2f
+        val endX = startX + width * fraction
+        var time = SystemClock.uptimeMillis()
+        fun send(action: Int, x: Float) {
+            val event = MotionEvent.obtain(time, time, action, x, y, 0)
+            dispatchTouchEvent(event)
+            event.recycle()
+            // ItemTouchHelper decides from what it draws, and Robolectric draws no frames itself.
+            draw(Canvas(Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)))
+            time += 16
+        }
+        send(MotionEvent.ACTION_DOWN, startX)
+        for (step in 1..20) {
+            send(MotionEvent.ACTION_MOVE, startX + (endX - startX) * step / 20)
+        }
+        send(MotionEvent.ACTION_UP, endX)
+    }
+
+    private fun RecyclerView.settle() {
+        repeat(50) {
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100))
+            draw(Canvas(Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)))
+            Thread.sleep(5)
+        }
+    }
+
+    /** Fails while ItemTouchHelper still holds a swiped item that it keeps drawing swiped out. */
+    private fun RecyclerView.assertNoSwipeLeftOver() {
+        for (i in 0 until itemDecorationCount) {
+            val decoration = getItemDecorationAt(i)
+            if (decoration !is ItemTouchHelper) continue
+            for (name in listOf("mRecoverAnimations", "mPendingCleanup")) {
+                val field = ItemTouchHelper::class.java.getDeclaredField(name).apply { isAccessible = true }
+                assertEquals(name, 0, (field.get(decoration) as List<*>).size)
+            }
+        }
+        for (i in 0 until childCount) {
+            assertEquals("item $i translationX", 0f, getChildAt(i).translationX)
+        }
+    }
+
+    @Test
+    fun swipedItemSlidesBackAfterTheAction() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val list = activity.findViewById<RecyclerView>(R.id.articleList)
+                waitUntil { list.childCount == 2 }
+
+                list.swipe(0, -0.9f)
+                list.settle()
+
+                assertTrue(ArticleRepository.get(context).findByUrl("https://www.golem.de/a.html")!!.isRead)
+                assertEquals(2, list.childCount)
+                list.assertNoSwipeLeftOver()
+
+                list.swipe(1, 0.9f)
+                list.settle()
+
+                assertTrue(ArticleRepository.get(context).findByUrl("https://www.golem.de/b.html")!!.isStarred)
+                list.assertNoSwipeLeftOver()
+
+                // A short drag does nothing and also slides back.
+                list.swipe(1, -0.15f)
+                list.settle()
+
+                assertFalse(ArticleRepository.get(context).findByUrl("https://www.golem.de/b.html")!!.isRead)
+                list.assertNoSwipeLeftOver()
             }
         }
     }
