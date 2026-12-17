@@ -77,4 +77,41 @@
     <string name="action_imprint">Golem.de Contact</string>
     <string name="synchronize_only_if_wi_fi_is_available">Synchronize with Wi-Fi only</string>
     <string name="if_enabled_articles_will_be_synchronized_only_when_wi_fi_is_available">If enabled, articles will only be synchronized at startup when Wi-Fi is available.</string>
+    <string name="action_mark_all_read">Mark all as read</string>
+    <plurals name="marked_all_read">
+        <item quantity="one">Marked %d article as read</item>
+        <item quantity="other">Marked %d articles as read</item>
+    </plurals>
+    <string name="nothing_unread">No unread articles</string>
+    <string name="undo">Undo</string>
+    <string name="action_star">Star</string>
+    <string name="action_unstar">Remove star</string>
+    <string name="action_filter">Filter</string>
+    <string name="filter_hide_read">Hide read articles</string>
+    <string name="filter_starred_all">Starred and not starred</string>
+    <string name="filter_starred_only">Only starred</string>
+    <string name="filter_starred_hide">Hide starred</string>
+    <string name="empty_list">No articles yet. Pull down to refresh.</string>
+    <string name="empty_filtered">No articles match the current filter.</string>
+    <string name="pref_filter_title">Filter</string>
+    <string name="pref_exclude_title">Hide articles by title</string>
+    <string name="pref_exclude_title_dialog">One pattern per line. Articles whose title contains a pattern are hidden from the list. Case is ignored.</string>
+    <string name="pref_exclude_subheading">Hide articles by subheading</string>
+    <string name="pref_exclude_subheading_dialog">One pattern per line. Articles whose subheading (the small line above the title) contains a pattern are hidden from the list. Case is ignored.</string>
+    <string name="pref_exclude_teaser">Hide articles by teaser</string>
+    <string name="pref_exclude_teaser_dialog">One pattern per line. Articles whose teaser text contains a pattern are hidden from the list. Case is ignored.</string>
+    <string name="pref_exclude_none">No patterns: all articles are shown</string>
+    <string name="pref_exclude_invalid">Ignored, not a valid regular expression: %s</string>
+    <string name="pref_exclude_regex">Use regular expressions</string>
+    <string name="pref_exclude_regex_sum">Treat each pattern as a regular expression instead of plain text</string>
+    <plurals name="pref_exclude_count">
+        <item quantity="one">%d pattern hides matching articles</item>
+        <item quantity="other">%d patterns hide matching articles</item>
+    </plurals>
+    <string name="action_mark_read">Mark as read</string>
+    <string name="action_mark_unread">Mark as unread</string>
+    <string name="marked_read">Marked as read</string>
+    <string name="marked_unread">Marked as unread</string>
+    <string name="starred">Starred</string>
+    <string name="unstarred">Star removed</string>
 </resources>

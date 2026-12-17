@@ -3,11 +3,13 @@ package de.eknoes.inofficialgolem
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.text.InputType
 import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.EditTextPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceManager
+import androidx.preference.SwitchPreferenceCompat
 import de.eknoes.inofficialgolem.ArticleFragment.FORCE_WEBVIEW
 import de.eknoes.inofficialgolem.ArticleFragment.NO_ARTICLE
 
@@ -28,15 +30,60 @@ class SettingsActivity : AppCompatActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
     }
 
+    /** Up returns to the open list like Back, so the list keeps its scroll position (see ArticleView). */
+    override fun onSupportNavigateUp(): Boolean {
+        val upIntent = supportParentActivityIntent
+        if (isTaskRoot || upIntent == null || supportShouldUpRecreateTask(upIntent)) return super.onSupportNavigateUp()
+        finish()
+        return true
+    }
+
     class SettingsFragment : PreferenceFragmentCompat() {
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             setPreferencesFromResource(R.xml.preferences, rootKey)
+
+            setUpExcludePatterns()
 
             val aboKey = findPreference<EditTextPreference>("abo_key")
             aboKey?.setOnPreferenceChangeListener { _: Preference, _: Any ->
                 PreferenceManager.getDefaultSharedPreferences(requireContext()).edit().putLong("last_refresh", 0).apply()
                 true
             }
+        }
+
+        private fun setUpExcludePatterns() {
+            val regex = findPreference<SwitchPreferenceCompat>(ExcludeFilter.PREF_REGEX) ?: return
+            val fields = ExcludeFilter.Field.entries.mapNotNull { findPreference<EditTextPreference>(it.prefKey) }
+
+            for (patterns in fields) {
+                patterns.setOnBindEditTextListener { editText ->
+                    editText.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                    editText.isSingleLine = false
+                    editText.minLines = 3
+                    editText.setSelection(editText.text.length)
+                }
+                updateExcludeSummary(patterns, patterns.text, regex.isChecked)
+                patterns.setOnPreferenceChangeListener { _, newValue ->
+                    updateExcludeSummary(patterns, newValue as String?, regex.isChecked)
+                    true
+                }
+            }
+            regex.setOnPreferenceChangeListener { _, newValue ->
+                fields.forEach { updateExcludeSummary(it, it.text, newValue as Boolean) }
+                true
+            }
+        }
+
+        private fun updateExcludeSummary(preference: Preference, text: String?, regex: Boolean) {
+            val patterns = PatternList.parse(text, regex)
+            val summary = StringBuilder(
+                if (patterns.patternCount == 0 && patterns.invalidPatterns.isEmpty()) getString(R.string.pref_exclude_none)
+                else resources.getQuantityString(R.plurals.pref_exclude_count, patterns.patternCount, patterns.patternCount)
+            )
+            for (invalid in patterns.invalidPatterns) {
+                summary.append('\n').append(getString(R.string.pref_exclude_invalid, invalid))
+            }
+            preference.summary = summary
         }
 
         override fun onPreferenceTreeClick(preference: Preference): Boolean {

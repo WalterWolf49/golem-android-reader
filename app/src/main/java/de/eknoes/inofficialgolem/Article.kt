@@ -19,6 +19,8 @@ internal class Article : GolemItem() {
     var imgUrl: String? = null
     var commentUrl: String? = null
     var commentNr: String? = null
+    var isRead = false
+    var isStarred = false
 
     fun getDate(): Date {
         return date

@@ -6,8 +6,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
-import android.database.Cursor;
-import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Bitmap;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
@@ -178,6 +176,14 @@ public class ArticleFragment extends Fragment {
         super.onCreateOptionsMenu(menu, inflater);
         inflater.inflate(R.menu.menu_webview, menu);
 
+        MenuItem star = menu.findItem(R.id.action_star);
+        if (star != null) {
+            star.setVisible(article != null);
+            boolean starred = article != null && article.isStarred();
+            star.setIcon(starred ? R.drawable.ic_star : R.drawable.ic_star_border);
+            star.setTitle(starred ? R.string.action_unstar : R.string.action_star);
+        }
+
         if(article == null || article.getCommentUrl() == null) {
             MenuItem item = menu.findItem(R.id.action_comments);
             if(item != null) {
@@ -199,6 +205,16 @@ public class ArticleFragment extends Fragment {
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 startActivity(Intent.createChooser(intent, getString(R.string.open_browser)));
             }
+        } else if (id == R.id.action_star) {
+            if (article != null && article.getUrl() != null) {
+                boolean starred = !article.isStarred();
+                String articleUrl = article.getUrl();
+                article.setStarred(starred);
+                ArticleRepository repository = ArticleRepository.get(requireContext());
+                repository.runAsync(() -> repository.setStarred(articleUrl, starred));
+                requireActivity().invalidateOptionsMenu();
+            }
+            return true;
         } else if (id == R.id.action_comments) {
             Log.d(TAG, "onOptionsItemSelected: Open Comments: " + article.getCommentUrl());
             webView.loadUrl(article.getCommentUrl());
@@ -262,44 +278,16 @@ public class ArticleFragment extends Fragment {
 
         @Override
         protected Void doInBackground(Void... params) {
-                FeedReaderDbHelper dbHelper = FeedReaderDbHelper.getInstance(requireContext().getApplicationContext());
-
-                SQLiteDatabase db = dbHelper.getReadableDatabase();
-
-                if (url != null) {
-                    String[] columns = {
-                            FeedReaderContract.Article.COLUMN_NAME_ID,
-                            FeedReaderContract.Article.COLUMN_NAME_TITLE,
-                            FeedReaderContract.Article.COLUMN_NAME_SUBHEADING,
-                            FeedReaderContract.Article.COLUMN_NAME_URL,
-                            FeedReaderContract.Article.COLUMN_NAME_COMMENTNR,
-                            FeedReaderContract.Article.COLUMN_NAME_COMMENTURL,
-                            FeedReaderContract.Article.COLUMN_NAME_OFFLINE,
-                            FeedReaderContract.Article.COLUMN_NAME_FULLTEXT,
-                    };
-                    Cursor cursor = db.query(
-                            FeedReaderContract.Article.TABLE_NAME,
-                            columns,
-                            "url=\"" + url + "\"",
-                            null,
-                            null,
-                            null,
-                            null);
-                    if (cursor.moveToFirst()) {
-                        article = new Article();
-                        article.setId(cursor.getInt(cursor.getColumnIndexOrThrow(FeedReaderContract.Article.COLUMN_NAME_ID)));
-                        article.setTitle(cursor.getString(cursor.getColumnIndexOrThrow(FeedReaderContract.Article.COLUMN_NAME_TITLE)));
-                        article.setSubheadline(cursor.getString(cursor.getColumnIndexOrThrow(FeedReaderContract.Article.COLUMN_NAME_SUBHEADING)));
-                        article.setUrl(cursor.getString(cursor.getColumnIndexOrThrow(FeedReaderContract.Article.COLUMN_NAME_URL)));
-                        article.setCommentUrl(cursor.getString(cursor.getColumnIndexOrThrow(FeedReaderContract.Article.COLUMN_NAME_COMMENTURL)));
-                        article.setCommentNr(cursor.getString(cursor.getColumnIndexOrThrow(FeedReaderContract.Article.COLUMN_NAME_COMMENTNR)));
-                        article.setOffline(cursor.getInt(cursor.getColumnIndexOrThrow(FeedReaderContract.Article.COLUMN_NAME_OFFLINE)) == 1);
-                        article.setFulltext(cursor.getString(cursor.getColumnIndexOrThrow(FeedReaderContract.Article.COLUMN_NAME_FULLTEXT)));
-                    }
-
-
-                    cursor.close();
+            Context c = getContext();
+            if (url != null && c != null) {
+                ArticleRepository repository = ArticleRepository.get(c);
+                article = repository.findByUrl(url);
+                if (article != null && !noArticle && !article.isRead()) {
+                    // Opening an article marks it read; the list updates through the repository's listeners.
+                    repository.setRead(url, true);
+                    article.setRead(true);
                 }
+            }
             return null;
         }
 

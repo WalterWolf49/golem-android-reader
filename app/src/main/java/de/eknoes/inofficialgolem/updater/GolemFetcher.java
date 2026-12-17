@@ -160,8 +160,8 @@ public class GolemFetcher extends AsyncTask<Void, Float, GolemFetcher.FETCH_STAT
             Cursor cursor = db.query(
                     FeedReaderContract.Article.TABLE_NAME,
                     cols,
-                    "url='" + item.getUrl() + "'",
-                    null,
+                    FeedReaderContract.Article.COLUMN_NAME_URL + " = ?",
+                    new String[]{item.getUrl()},
                     null,
                     null,
                     null);
@@ -214,7 +214,7 @@ public class GolemFetcher extends AsyncTask<Void, Float, GolemFetcher.FETCH_STAT
 
             if (id != 0) {
                 Log.d(TAG, "doInBackground: Updating article with id " + id + ": Date " + item.getProp(GolemItem.ItemProperties.DATE));
-                db.update(FeedReaderContract.Article.TABLE_NAME, values, FeedReaderContract.Article._ID + "='" + id + "'", null);
+                db.update(FeedReaderContract.Article.TABLE_NAME, values, FeedReaderContract.Article._ID + " = ?", new String[]{String.valueOf(id)});
             } else if (insertNew) {
                 Log.d(TAG, "doInBackground: Creating new article with Title " + item.getProp(GolemItem.ItemProperties.TITLE));
                 db.insert(FeedReaderContract.Article.TABLE_NAME, null, values);

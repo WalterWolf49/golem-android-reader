@@ -3,4 +3,6 @@
     <color name="colorPrimary">#000000</color>
     <color name="colorPrimaryDark">#000000</color>
     <color name="colorAccent">#EB5E2F</color>
+    <!-- Background behind a list item while it is swiped to toggle read. -->
+    <color name="swipeRead">#546E7A</color>
 </resources>

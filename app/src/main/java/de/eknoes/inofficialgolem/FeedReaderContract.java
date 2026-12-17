@@ -20,6 +20,12 @@ public final class FeedReaderContract {
         public static final String COLUMN_NAME_DATE = "date";
         public static final String COLUMN_NAME_FULLTEXT = "fulltext";
         public static final String COLUMN_NAME_OFFLINE = "offline_available";
+        // Added in database version 16. Only the app writes these, never the fetcher,
+        // so they survive every refresh.
+        public static final String COLUMN_NAME_READ = "read";
+        public static final String COLUMN_NAME_READ_AT = "read_at";
+        public static final String COLUMN_NAME_STARRED = "starred";
+        public static final String COLUMN_NAME_STARRED_AT = "starred_at";
     }
 }
 
