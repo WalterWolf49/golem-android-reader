@@ -1,0 +1,449 @@
+package de.eknoes.inofficialgolem
+
+import android.animation.ValueAnimator
+import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.os.AsyncTask
+import android.os.Build
+import android.os.Bundle
+import android.util.Log
+import android.util.LruCache
+import android.util.TypedValue
+import android.view.LayoutInflater
+import android.view.Menu
+import android.view.MenuInflater
+import android.view.MenuItem
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ImageButton
+import android.widget.TextView
+import androidx.annotation.DrawableRes
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.withClip
+import androidx.core.view.MenuItemCompat
+import androidx.core.view.ViewCompat
+import androidx.core.widget.ImageViewCompat
+import androidx.fragment.app.Fragment
+import androidx.preference.PreferenceManager
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.DividerItemDecoration
+import androidx.recyclerview.widget.ItemTouchHelper
+import androidx.recyclerview.widget.ListAdapter
+import androidx.recyclerview.widget.RecyclerView
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import com.android.volley.toolbox.ImageLoader
+import com.android.volley.toolbox.NetworkImageView
+import com.android.volley.toolbox.Volley
+import com.google.android.material.snackbar.Snackbar
+import de.eknoes.inofficialgolem.updater.GolemFetcher
+import de.eknoes.inofficialgolem.utils.NetworkUtils
+import java.text.DateFormat
+
+/**
+ * The article list. Swiping an item right toggles its star, swiping it left toggles read;
+ * each swipe shows a snackbar with Undo. The same actions are offered to accessibility services.
+ */
+class ArticleListFragment : Fragment(R.layout.fragment_articlelist) {
+
+    private var fetcher: GolemFetcher? = null
+    private var adapter: ArticleAdapter? = null
+    private var swipeLayout: SwipeRefreshLayout? = null
+    private var emptyText: TextView? = null
+    private var listener: OnArticleSelectedListener? = null
+    private val reloadList = Runnable { reload() }
+
+    private val repository: ArticleRepository
+        get() = ArticleRepository.get(requireContext())
+
+    interface OnArticleSelectedListener {
+        fun onArticleSelected(articleUrl: String, forceWebview: Boolean)
+
+        fun onArticleSelected(articleUrl: String)
+    }
+
+    override fun onAttach(context: Context) {
+        super.onAttach(context)
+        listener = context as? OnArticleSelectedListener
+            ?: throw ClassCastException("$context must implement OnArticleSelectedListener")
+    }
+
+    override fun onDetach() {
+        super.onDetach()
+        listener = null
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        @Suppress("DEPRECATION")
+        setHasOptionsMenu(true)
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        swipeLayout = view.findViewById(R.id.swipeRefresh)
+        emptyText = view.findViewById(R.id.emptyText)
+
+        val articleAdapter = ArticleAdapter(requireContext())
+        adapter = articleAdapter
+        val list = view.findViewById<RecyclerView>(R.id.articleList)
+        list.adapter = articleAdapter
+        list.addItemDecoration(DividerItemDecoration(list.context, DividerItemDecoration.VERTICAL))
+        ItemTouchHelper(SwipeCallback(requireContext())).attachToRecyclerView(list)
+
+        swipeLayout?.setOnRefreshListener { refresh(true) }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        adapter = null
+        swipeLayout = null
+        emptyText = null
+    }
+
+    override fun onStart() {
+        super.onStart()
+        repository.addListener(reloadList)
+        reload()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        repository.removeListener(reloadList)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val prefs = PreferenceManager.getDefaultSharedPreferences(requireContext())
+        val lastRefresh = prefs.getLong("last_refresh", 0)
+        val refreshLimit = prefs.getInt("refresh_limit", 5) // minutes
+        val now = System.currentTimeMillis()
+
+        if (refreshLimit != 0 && lastRefresh + refreshLimit.toLong() * 60 * 1000 < now) {
+            Log.d(TAG, "onResume: Refresh, last refresh was ${(now - lastRefresh) / 1000}sec ago")
+            refresh(false)
+        } else {
+            Log.d(TAG, "onResume: No refresh, last refresh was ${(now - lastRefresh) / 1000}sec ago")
+        }
+    }
+
+    fun refresh(force: Boolean) {
+        val context = requireContext()
+        if (!force && PreferenceManager.getDefaultSharedPreferences(context).getBoolean("only_wifi", false)
+            && !NetworkUtils.hasWifiConnection(context)) {
+            return
+        }
+        if (fetcher?.status == AsyncTask.Status.RUNNING) return
+
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || ValueAnimator.areAnimatorsEnabled()) {
+            swipeLayout?.isRefreshing = true
+        }
+        val appContext = context.applicationContext
+        @Suppress("DEPRECATION")
+        fetcher = GolemFetcher(context) {
+            ArticleRepository.get(appContext).articlesUpdated()
+            swipeLayout?.isRefreshing = false
+            null
+        }.also { it.execute() }
+    }
+
+    /** Loads the articles that pass the current filters in the background and shows them. */
+    private fun reload() {
+        val context = context ?: return
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val limit = prefs.getInt("article_limit", 200)
+        val filter = ArticleFilter.fromPreferences(prefs)
+        val titleFilter = TitleFilter.fromPreferences(prefs)
+        val repository = ArticleRepository.get(context)
+        repository.runAsync({ repository.loadArticles(limit, filter, titleFilter) }) { loaded ->
+            val articleAdapter = adapter ?: return@runAsync
+            articleAdapter.submitList(loaded)
+            showEmptyText(loaded.isEmpty(), filter.isActive)
+        }
+    }
+
+    /** Shows a hint when the list is empty: either nothing is fetched yet or the filter hides everything. */
+    private fun showEmptyText(empty: Boolean, filtered: Boolean) {
+        val text = emptyText ?: return
+        text.visibility = if (empty) View.VISIBLE else View.GONE
+        text.setText(if (filtered) R.string.empty_filtered else R.string.empty_list)
+    }
+
+    // region Menu
+
+    @Deprecated("Deprecated in Java")
+    override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
+        @Suppress("DEPRECATION")
+        super.onCreateOptionsMenu(menu, inflater)
+        inflater.inflate(R.menu.menu_articlelist, menu)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onPrepareOptionsMenu(menu: Menu) {
+        @Suppress("DEPRECATION")
+        super.onPrepareOptionsMenu(menu)
+        val filter = currentFilter()
+        menu.findItem(R.id.filter_hide_read)?.isChecked = filter.hideRead
+        val starredId = when (filter.starred) {
+            ArticleFilter.Starred.ONLY -> R.id.filter_starred_only
+            ArticleFilter.Starred.HIDE -> R.id.filter_starred_hide
+            ArticleFilter.Starred.ALL -> R.id.filter_starred_all
+        }
+        menu.findItem(starredId)?.isChecked = true
+        menu.findItem(R.id.action_filter)?.let { item ->
+            // Highlight the filter icon while it hides articles.
+            val color = if (filter.isActive) ContextCompat.getColor(requireContext(), R.color.colorAccent) else Color.WHITE
+            MenuItemCompat.setIconTintList(item, ColorStateList.valueOf(color))
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    @Suppress("DEPRECATION")
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        val filter = currentFilter()
+        when (item.itemId) {
+            R.id.action_mark_all_read -> markAllRead()
+            R.id.filter_hide_read -> applyFilter(filter.withHideRead(!filter.hideRead))
+            R.id.filter_starred_all -> applyFilter(filter.withStarred(ArticleFilter.Starred.ALL))
+            R.id.filter_starred_only -> applyFilter(filter.withStarred(ArticleFilter.Starred.ONLY))
+            R.id.filter_starred_hide -> applyFilter(filter.withStarred(ArticleFilter.Starred.HIDE))
+            else -> return super.onOptionsItemSelected(item)
+        }
+        return true
+    }
+
+    private fun currentFilter() =
+        ArticleFilter.fromPreferences(PreferenceManager.getDefaultSharedPreferences(requireContext()))
+
+    private fun applyFilter(filter: ArticleFilter) {
+        filter.save(PreferenceManager.getDefaultSharedPreferences(requireContext()))
+        requireActivity().invalidateOptionsMenu()
+        reload()
+    }
+
+    private fun markAllRead() {
+        val repository = repository
+        repository.runAsync({ repository.markAllRead() }) { urls ->
+            val view = view ?: return@runAsync
+            if (urls.isEmpty()) {
+                Snackbar.make(view, R.string.nothing_unread, Snackbar.LENGTH_SHORT).show()
+                return@runAsync
+            }
+            Snackbar.make(view, resources.getQuantityString(R.plurals.marked_all_read, urls.size, urls.size), Snackbar.LENGTH_LONG)
+                .setAction(R.string.undo) { repository.runAsync { repository.setRead(urls, false) } }
+                .show()
+        }
+    }
+
+    // endregion
+
+    // region Read and starred actions
+
+    private fun toggleStarred(article: Article) {
+        val url = article.url ?: return
+        setStarred(url, !article.isStarred, withUndo = true)
+    }
+
+    private fun toggleRead(article: Article) {
+        val url = article.url ?: return
+        setRead(url, !article.isRead, withUndo = true)
+    }
+
+    private fun setStarred(url: String, starred: Boolean, withUndo: Boolean) {
+        val repository = repository
+        repository.runAsync { repository.setStarred(url, starred) }
+        if (withUndo) {
+            showUndo(if (starred) R.string.starred else R.string.unstarred) {
+                setStarred(url, !starred, withUndo = false)
+            }
+        }
+    }
+
+    private fun setRead(url: String, read: Boolean, withUndo: Boolean) {
+        val repository = repository
+        repository.runAsync { repository.setRead(url, read) }
+        if (withUndo) {
+            showUndo(if (read) R.string.marked_read else R.string.marked_unread) {
+                setRead(url, !read, withUndo = false)
+            }
+        }
+    }
+
+    private fun showUndo(message: Int, undo: () -> Unit) {
+        val view = view ?: return
+        Snackbar.make(view, message, Snackbar.LENGTH_LONG)
+            .setAction(R.string.undo) { undo() }
+            .show()
+    }
+
+    // endregion
+
+    private inner class SwipeCallback(context: Context) :
+        ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT) {
+
+        private val starColor = ContextCompat.getColor(context, R.color.colorAccent)
+        private val readColor = ContextCompat.getColor(context, R.color.swipeRead)
+        private val paint = Paint()
+        private val iconMargin = (24 * context.resources.displayMetrics.density).toInt()
+
+        override fun onMove(
+            recyclerView: RecyclerView,
+            viewHolder: RecyclerView.ViewHolder,
+            target: RecyclerView.ViewHolder,
+        ) = false
+
+        override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
+            val articleAdapter = adapter ?: return
+            val position = viewHolder.bindingAdapterPosition
+            if (position == RecyclerView.NO_POSITION) return
+            val article = articleAdapter.currentList[position]
+            // Slide the item back in; the reload after the change shows its new state,
+            // or removes it if the filter now hides it.
+            articleAdapter.notifyItemChanged(position)
+            if (direction == ItemTouchHelper.RIGHT) toggleStarred(article) else toggleRead(article)
+        }
+
+        override fun onChildDraw(
+            c: Canvas, recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder,
+            dX: Float, dY: Float, actionState: Int, isCurrentlyActive: Boolean,
+        ) {
+            val position = viewHolder.bindingAdapterPosition
+            val articleAdapter = adapter
+            if (actionState == ItemTouchHelper.ACTION_STATE_SWIPE && dX != 0f
+                && articleAdapter != null && position != RecyclerView.NO_POSITION) {
+                val article = articleAdapter.currentList[position]
+                val item = viewHolder.itemView
+                val right = dX > 0
+                paint.color = if (right) starColor else readColor
+                val left = if (right) item.left.toFloat() else item.right + dX
+                val end = if (right) item.left + dX else item.right.toFloat()
+                c.drawRect(left, item.top.toFloat(), end, item.bottom.toFloat(), paint)
+
+                @DrawableRes val iconRes = when {
+                    right && article.isStarred -> R.drawable.ic_star_border
+                    right -> R.drawable.ic_star
+                    article.isRead -> R.drawable.ic_mark_unread
+                    else -> R.drawable.ic_done
+                }
+                ContextCompat.getDrawable(recyclerView.context, iconRes)?.mutate()?.let { icon ->
+                    icon.setTint(Color.WHITE)
+                    val top = item.top + (item.height - icon.intrinsicHeight) / 2
+                    val iconLeft = if (right) item.left + iconMargin
+                    else item.right - iconMargin - icon.intrinsicWidth
+                    icon.setBounds(iconLeft, top, iconLeft + icon.intrinsicWidth, top + icon.intrinsicHeight)
+                    c.withClip(left, item.top.toFloat(), end, item.bottom.toFloat()) { icon.draw(c) }
+                }
+            }
+            super.onChildDraw(c, recyclerView, viewHolder, dX, dY, actionState, isCurrentlyActive)
+        }
+    }
+
+    private inner class ArticleAdapter(context: Context) : ListAdapter<Article, ArticleViewHolder>(DIFF) {
+
+        private val imageLoader = ImageLoader(
+            Volley.newRequestQueue(context.applicationContext),
+            object : ImageLoader.ImageCache {
+                private val cache = LruCache<String, Bitmap>(20)
+                override fun getBitmap(url: String): Bitmap? = cache.get(url)
+                override fun putBitmap(url: String, bitmap: Bitmap) {
+                    cache.put(url, bitmap)
+                }
+            })
+
+        init {
+            setHasStableIds(true)
+        }
+
+        override fun getItemId(position: Int): Long = getItem(position).id.toLong()
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = ArticleViewHolder(
+            LayoutInflater.from(parent.context).inflate(R.layout.list_article, parent, false)
+        )
+
+        override fun onBindViewHolder(holder: ArticleViewHolder, position: Int) {
+            holder.bind(getItem(position), imageLoader)
+        }
+    }
+
+    private inner class ArticleViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+        private val title: TextView = view.findViewById(R.id.articleTitle)
+        private val subheading: TextView = view.findViewById(R.id.articleSubtitle)
+        private val teaser: TextView = view.findViewById(R.id.articleTeaser)
+        private val info: TextView = view.findViewById(R.id.articleInfo)
+        private val image: NetworkImageView = view.findViewById(R.id.articleImage)
+        private val star: ImageButton = view.findViewById(R.id.articleStar)
+        private val accessibilityActions = mutableListOf<Int>()
+
+        fun bind(article: Article, imageLoader: ImageLoader) {
+            val context = itemView.context
+            title.text = article.title
+            subheading.text = article.subheadline
+            teaser.text = article.teaser
+            info.text = context.getString(R.string.article_published,
+                DateFormat.getDateTimeInstance(DateFormat.LONG, DateFormat.SHORT).format(article.getDate()))
+            image.setImageUrl(article.imgUrl, imageLoader)
+
+            // Read articles are dimmed; views are recycled, so always set the alpha.
+            val alpha = if (article.isRead) READ_ALPHA else 1f
+            listOf(title, subheading, teaser, info, image).forEach { it.alpha = alpha }
+
+            val starred = article.isStarred
+            star.setImageResource(if (starred) R.drawable.ic_star else R.drawable.ic_star_border)
+            ImageViewCompat.setImageTintList(star,
+                if (starred) ColorStateList.valueOf(ContextCompat.getColor(context, R.color.colorAccent))
+                else themeColor(context, android.R.attr.textColorSecondary))
+            val starLabel = context.getString(if (starred) R.string.action_unstar else R.string.action_star)
+            star.contentDescription = starLabel
+            star.setOnClickListener { setStarred(article.url ?: return@setOnClickListener, !starred, withUndo = false) }
+
+            val url = article.url
+            itemView.setOnClickListener { url?.let { listener?.onArticleSelected(it, false) } }
+            itemView.setOnLongClickListener {
+                url?.let { listener?.onArticleSelected(it, true) }
+                true
+            }
+
+            // Offer the swipe actions to accessibility services too.
+            accessibilityActions.forEach { ViewCompat.removeAccessibilityAction(itemView, it) }
+            accessibilityActions.clear()
+            val readLabel = context.getString(if (article.isRead) R.string.action_mark_unread else R.string.action_mark_read)
+            accessibilityActions += ViewCompat.addAccessibilityAction(itemView, starLabel) { _, _ ->
+                toggleStarred(article)
+                true
+            }
+            accessibilityActions += ViewCompat.addAccessibilityAction(itemView, readLabel) { _, _ ->
+                toggleRead(article)
+                true
+            }
+        }
+
+        private fun themeColor(context: Context, attr: Int): ColorStateList {
+            val value = TypedValue()
+            context.theme.resolveAttribute(attr, value, true)
+            return if (value.resourceId != 0) ContextCompat.getColorStateList(context, value.resourceId)!!
+            else ColorStateList.valueOf(value.data)
+        }
+    }
+
+    private companion object {
+        const val TAG = "ArticleListFragment"
+        const val READ_ALPHA = 0.5f
+
+        val DIFF = object : DiffUtil.ItemCallback<Article>() {
+            override fun areItemsTheSame(oldItem: Article, newItem: Article) = oldItem.id == newItem.id
+
+            override fun areContentsTheSame(oldItem: Article, newItem: Article) =
+                oldItem.url == newItem.url &&
+                        oldItem.title == newItem.title &&
+                        oldItem.subheadline == newItem.subheadline &&
+                        oldItem.teaser == newItem.teaser &&
+                        oldItem.getDate() == newItem.getDate() &&
+                        oldItem.imgUrl == newItem.imgUrl &&
+                        oldItem.isRead == newItem.isRead &&
+                        oldItem.isStarred == newItem.isStarred
+        }
+    }
+}

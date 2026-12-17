@@ -63,7 +63,10 @@
     <string name="synchronize_only_if_wi_fi_is_available">Synchronisiere nur mit WLAN</string>
     <string name="if_enabled_articles_will_be_synchronized_only_when_wi_fi_is_available">Wenn aktiviert, werden Artikel beim Start nur synchronisiert, wenn WLAN verfügbar ist.</string>
     <string name="action_mark_all_read">Alle als gelesen markieren</string>
-    <string name="marked_all_read">%d Artikel als gelesen markiert</string>
+    <plurals name="marked_all_read">
+        <item quantity="one">%d Artikel als gelesen markiert</item>
+        <item quantity="other">%d Artikel als gelesen markiert</item>
+    </plurals>
     <string name="nothing_unread">Keine ungelesenen Artikel</string>
     <string name="undo">Rückgängig</string>
     <string name="action_star">Merken</string>
@@ -86,4 +89,10 @@
         <item quantity="one">%d Muster blendet passende Artikel aus</item>
         <item quantity="other">%d Muster blenden passende Artikel aus</item>
     </plurals>
+    <string name="action_mark_read">Als gelesen markieren</string>
+    <string name="action_mark_unread">Als ungelesen markieren</string>
+    <string name="marked_read">Als gelesen markiert</string>
+    <string name="marked_unread">Als ungelesen markiert</string>
+    <string name="starred">Gemerkt</string>
+    <string name="unstarred">Nicht mehr gemerkt</string>
 </resources>

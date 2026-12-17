@@ -1,0 +1,124 @@
+package de.eknoes.inofficialgolem
+
+import android.content.ContentValues
+import android.content.Context
+import android.os.Looper
+import android.view.View
+import android.widget.TextView
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import androidx.preference.PreferenceManager
+import androidx.recyclerview.widget.RecyclerView
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import de.eknoes.inofficialgolem.FeedReaderContract.Article as Columns
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [36])
+class ArticleListFragmentTest {
+
+    private lateinit var context: Context
+
+    @Before
+    fun setUp() {
+        context = ApplicationProvider.getApplicationContext()
+        ArticleRepository.resetForTests()
+        context.deleteDatabase("FeedReader.db")
+        // No automatic refresh: the tests must not touch the network.
+        PreferenceManager.getDefaultSharedPreferences(context).edit()
+            .clear()
+            .putInt("refresh_limit", 0)
+            .putBoolean("has_abo", false)
+            .commit()
+        insert("https://www.golem.de/a.html", "Erster", 2000)
+        insert("https://www.golem.de/b.html", "Zweiter", 1000)
+    }
+
+    @After
+    fun tearDown() {
+        ArticleRepository.resetForTests()
+    }
+
+    private fun insert(url: String, title: String, date: Long) {
+        val values = ContentValues().apply {
+            put(Columns.COLUMN_NAME_URL, url)
+            put(Columns.COLUMN_NAME_TITLE, title)
+            put(Columns.COLUMN_NAME_SUBHEADING, "Sub")
+            put(Columns.COLUMN_NAME_DATE, date)
+        }
+        FeedReaderDbHelper.getInstance(context).writableDatabase.insert(Columns.TABLE_NAME, null, values)
+    }
+
+    /** The repository works on its own thread; wait for it and then run the main looper. */
+    private fun waitUntil(condition: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + 5000
+        while (true) {
+            shadowOf(Looper.getMainLooper()).idle()
+            if (condition()) return
+            check(System.currentTimeMillis() < deadline) { "Timed out" }
+            Thread.sleep(10)
+        }
+    }
+
+    private fun RecyclerView.titles(): List<String> = (0 until childCount).map {
+        getChildAt(it).findViewById<TextView>(R.id.articleTitle).text.toString()
+    }
+
+    private fun RecyclerView.performAction(position: Int, label: String) {
+        val item = getChildAt(position)
+        val info = AccessibilityNodeInfoCompat.obtain()
+        ViewCompat.onInitializeAccessibilityNodeInfo(item, info)
+        val action = info.actionList.first { it.label == label }
+        assertTrue(ViewCompat.performAccessibilityAction(item, action.id, null))
+    }
+
+    @Test
+    fun showsArticlesAndTogglesReadAndStarredState() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val list = activity.findViewById<RecyclerView>(R.id.articleList)
+                waitUntil { list.childCount == 2 }
+                assertEquals(listOf("Erster", "Zweiter"), list.titles())
+                assertEquals(1f, list.getChildAt(0).findViewById<View>(R.id.articleTitle).alpha)
+
+                list.performAction(0, context.getString(R.string.action_mark_read))
+                waitUntil { ArticleRepository.get(context).findByUrl("https://www.golem.de/a.html")!!.isRead }
+                waitUntil { list.getChildAt(0).findViewById<View>(R.id.articleTitle).alpha < 1f }
+
+                list.performAction(1, context.getString(R.string.action_star))
+                waitUntil { ArticleRepository.get(context).findByUrl("https://www.golem.de/b.html")!!.isStarred }
+
+                // Swiping the same way again undoes it.
+                waitUntil { list.getChildAt(0).findViewById<View>(R.id.articleTitle).alpha < 1f }
+                list.performAction(0, context.getString(R.string.action_mark_unread))
+                waitUntil { !ArticleRepository.get(context).findByUrl("https://www.golem.de/a.html")!!.isRead }
+            }
+        }
+    }
+
+    @Test
+    fun hideReadFilterRemovesReadArticlesAndExplainsAnEmptyList() {
+        ArticleRepository.get(context).setRead("https://www.golem.de/a.html", true)
+        ArticleRepository.get(context).setRead("https://www.golem.de/b.html", true)
+        ArticleFilter(hideRead = true).save(PreferenceManager.getDefaultSharedPreferences(context))
+
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val empty = activity.findViewById<TextView>(R.id.emptyText)
+                waitUntil { empty.visibility == View.VISIBLE }
+                assertEquals(context.getString(R.string.empty_filtered), empty.text.toString())
+                assertFalse(activity.findViewById<RecyclerView>(R.id.articleList).childCount > 0)
+            }
+        }
+    }
+}

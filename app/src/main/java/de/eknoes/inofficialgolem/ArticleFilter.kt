@@ -1,6 +1,7 @@
 package de.eknoes.inofficialgolem
 
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import de.eknoes.inofficialgolem.FeedReaderContract.Article as Columns
 
 /** Which articles the list shows. Saved in the preferences so it survives restarts. */
@@ -27,10 +28,10 @@ internal data class ArticleFilter(
     }
 
     fun save(prefs: SharedPreferences) {
-        prefs.edit()
-            .putBoolean(PREF_HIDE_READ, hideRead)
-            .putString(PREF_STARRED, starred.name)
-            .apply()
+        prefs.edit {
+            putBoolean(PREF_HIDE_READ, hideRead)
+            putString(PREF_STARRED, starred.name)
+        }
     }
 
     fun withHideRead(hideRead: Boolean) = copy(hideRead = hideRead)

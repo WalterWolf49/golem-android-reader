@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.os.Handler
 import android.os.Looper
 import androidx.annotation.VisibleForTesting
+import androidx.core.database.sqlite.transaction
 import de.eknoes.inofficialgolem.FeedReaderContract.Article as Columns
 import java.util.concurrent.Callable
 import java.util.concurrent.CopyOnWriteArrayList
@@ -109,17 +110,13 @@ internal class ArticleRepository private constructor(context: Context) {
             else putNull(Columns.COLUMN_NAME_READ_AT)
         }
         var changed = 0
-        db.beginTransaction()
-        try {
+        db.transaction {
             for (url in urls) {
                 // Only touch rows whose state differs, so read_at keeps the first time read.
-                changed += db.update(Columns.TABLE_NAME, values,
+                changed += update(Columns.TABLE_NAME, values,
                     "${Columns.COLUMN_NAME_URL} = ? AND ${Columns.COLUMN_NAME_READ} != ?",
                     arrayOf(url, if (read) "1" else "0"))
             }
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
         }
         if (changed > 0) notifyChanged()
         return changed
