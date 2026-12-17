@@ -38,8 +38,18 @@
             app:title="@string/pref_filter_title">
         <androidx.preference.EditTextPreference
                 app:key="exclude_patterns"
-                app:title="@string/pref_exclude_patterns"
-                app:dialogMessage="@string/pref_exclude_patterns_dialog"
+                app:title="@string/pref_exclude_title"
+                app:dialogMessage="@string/pref_exclude_title_dialog"
+                android:icon="@drawable/ic_filter"/>
+        <androidx.preference.EditTextPreference
+                app:key="exclude_subheading"
+                app:title="@string/pref_exclude_subheading"
+                app:dialogMessage="@string/pref_exclude_subheading_dialog"
+                android:icon="@drawable/ic_filter"/>
+        <androidx.preference.EditTextPreference
+                app:key="exclude_teaser"
+                app:title="@string/pref_exclude_teaser"
+                app:dialogMessage="@string/pref_exclude_teaser_dialog"
                 android:icon="@drawable/ic_filter"/>
         <androidx.preference.SwitchPreferenceCompat
                 app:key="exclude_regex"

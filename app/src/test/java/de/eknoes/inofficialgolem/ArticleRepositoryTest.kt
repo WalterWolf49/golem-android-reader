@@ -178,7 +178,7 @@ class ArticleRepositoryTest {
         insert("a", 1000, title = "Neues iPhone")
         insert("b", 2000, title = "Neuer Kernel")
 
-        val urls = repository().loadArticles(10, ArticleFilter(), TitleFilter.parse("IPHONE", false)).map { it.url }
+        val urls = repository().loadArticles(10, ArticleFilter(), ExcludeFilter(title = PatternList.parse("IPHONE", false))).map { it.url }
 
         assertEquals(listOf("b"), urls)
     }

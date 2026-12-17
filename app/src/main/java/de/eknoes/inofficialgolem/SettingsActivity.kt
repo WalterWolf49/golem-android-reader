@@ -44,33 +44,35 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         private fun setUpExcludePatterns() {
-            val patterns = findPreference<EditTextPreference>(TitleFilter.PREF_PATTERNS) ?: return
-            val regex = findPreference<SwitchPreferenceCompat>(TitleFilter.PREF_REGEX) ?: return
+            val regex = findPreference<SwitchPreferenceCompat>(ExcludeFilter.PREF_REGEX) ?: return
+            val fields = ExcludeFilter.Field.entries.mapNotNull { findPreference<EditTextPreference>(it.prefKey) }
 
-            patterns.setOnBindEditTextListener { editText ->
-                editText.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
-                editText.isSingleLine = false
-                editText.minLines = 3
-                editText.setSelection(editText.text.length)
-            }
-            updateExcludeSummary(patterns, patterns.text, regex.isChecked)
-            patterns.setOnPreferenceChangeListener { _, newValue ->
-                updateExcludeSummary(patterns, newValue as String?, regex.isChecked)
-                true
+            for (patterns in fields) {
+                patterns.setOnBindEditTextListener { editText ->
+                    editText.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                    editText.isSingleLine = false
+                    editText.minLines = 3
+                    editText.setSelection(editText.text.length)
+                }
+                updateExcludeSummary(patterns, patterns.text, regex.isChecked)
+                patterns.setOnPreferenceChangeListener { _, newValue ->
+                    updateExcludeSummary(patterns, newValue as String?, regex.isChecked)
+                    true
+                }
             }
             regex.setOnPreferenceChangeListener { _, newValue ->
-                updateExcludeSummary(patterns, patterns.text, newValue as Boolean)
+                fields.forEach { updateExcludeSummary(it, it.text, newValue as Boolean) }
                 true
             }
         }
 
         private fun updateExcludeSummary(preference: Preference, text: String?, regex: Boolean) {
-            val filter = TitleFilter.parse(text, regex)
+            val patterns = PatternList.parse(text, regex)
             val summary = StringBuilder(
-                if (filter.patternCount == 0 && filter.invalidPatterns.isEmpty()) getString(R.string.pref_exclude_none)
-                else resources.getQuantityString(R.plurals.pref_exclude_count, filter.patternCount, filter.patternCount)
+                if (patterns.patternCount == 0 && patterns.invalidPatterns.isEmpty()) getString(R.string.pref_exclude_none)
+                else resources.getQuantityString(R.plurals.pref_exclude_count, patterns.patternCount, patterns.patternCount)
             )
-            for (invalid in filter.invalidPatterns) {
+            for (invalid in patterns.invalidPatterns) {
                 summary.append('\n').append(getString(R.string.pref_exclude_invalid, invalid))
             }
             preference.summary = summary

@@ -158,9 +158,9 @@ class ArticleListFragment : Fragment(R.layout.fragment_articlelist) {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         val limit = prefs.getInt("article_limit", 200)
         val filter = ArticleFilter.fromPreferences(prefs)
-        val titleFilter = TitleFilter.fromPreferences(prefs)
+        val excludeFilter = ExcludeFilter.fromPreferences(prefs)
         val repository = ArticleRepository.get(context)
-        repository.runAsync({ repository.loadArticles(limit, filter, titleFilter) }) { loaded ->
+        repository.runAsync({ repository.loadArticles(limit, filter, excludeFilter) }) { loaded ->
             val articleAdapter = adapter ?: return@runAsync
             articleAdapter.submitList(loaded)
             showEmptyText(loaded.isEmpty(), filter.isActive)

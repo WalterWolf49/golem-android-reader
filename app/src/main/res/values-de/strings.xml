@@ -79,8 +79,12 @@
     <string name="empty_list">Noch keine Artikel. Zum Aktualisieren nach unten ziehen.</string>
     <string name="empty_filtered">Keine Artikel passen zum aktuellen Filter.</string>
     <string name="pref_filter_title">Filter</string>
-    <string name="pref_exclude_patterns">Artikel nach Titel ausblenden</string>
-    <string name="pref_exclude_patterns_dialog">Ein Muster pro Zeile. Artikel, deren Dachzeile oder Titel ein Muster enthält, werden in der Liste ausgeblendet. Groß- und Kleinschreibung wird ignoriert.</string>
+    <string name="pref_exclude_title">Artikel nach Titel ausblenden</string>
+    <string name="pref_exclude_title_dialog">Ein Muster pro Zeile. Artikel, deren Titel ein Muster enthält, werden in der Liste ausgeblendet. Groß- und Kleinschreibung wird ignoriert.</string>
+    <string name="pref_exclude_subheading">Artikel nach Dachzeile ausblenden</string>
+    <string name="pref_exclude_subheading_dialog">Ein Muster pro Zeile. Artikel, deren Dachzeile (die kleine Zeile über dem Titel) ein Muster enthält, werden in der Liste ausgeblendet. Groß- und Kleinschreibung wird ignoriert.</string>
+    <string name="pref_exclude_teaser">Artikel nach Anreißer ausblenden</string>
+    <string name="pref_exclude_teaser_dialog">Ein Muster pro Zeile. Artikel, deren Anreißertext ein Muster enthält, werden in der Liste ausgeblendet. Groß- und Kleinschreibung wird ignoriert.</string>
     <string name="pref_exclude_none">Keine Muster: alle Artikel werden angezeigt</string>
     <string name="pref_exclude_invalid">Ignoriert, kein gültiger regulärer Ausdruck: %s</string>
     <string name="pref_exclude_regex">Reguläre Ausdrücke verwenden</string>
