@@ -83,4 +83,11 @@
     <string name="undo">Undo</string>
     <string name="action_star">Star</string>
     <string name="action_unstar">Remove star</string>
+    <string name="action_filter">Filter</string>
+    <string name="filter_hide_read">Hide read articles</string>
+    <string name="filter_starred_all">Starred and not starred</string>
+    <string name="filter_starred_only">Only starred</string>
+    <string name="filter_starred_hide">Hide starred</string>
+    <string name="empty_list">No articles yet. Pull down to refresh.</string>
+    <string name="empty_filtered">No articles match the current filter.</string>
 </resources>

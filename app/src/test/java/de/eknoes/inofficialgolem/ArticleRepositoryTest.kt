@@ -140,6 +140,39 @@ class ArticleRepositoryTest {
         assertEquals(listOf("new", "old"), urls)
     }
 
+    @Test
+    fun filtersByReadAndStarredState() {
+        insert("plain", 1000)
+        insert("read", 2000)
+        insert("starred", 3000)
+        insert("readStarred", 4000)
+        repository().setRead("read", true)
+        repository().setRead("readStarred", true)
+        repository().setStarred("starred", true)
+        repository().setStarred("readStarred", true)
+
+        fun load(filter: ArticleFilter) = repository().loadArticles(10, filter).map { it.url }.toSet()
+
+        assertEquals(setOf("plain", "read", "starred", "readStarred"), load(ArticleFilter()))
+        assertEquals(setOf("plain", "starred"), load(ArticleFilter(hideRead = true)))
+        assertEquals(setOf("starred", "readStarred"), load(ArticleFilter(starred = ArticleFilter.Starred.ONLY)))
+        assertEquals(setOf("plain", "read"), load(ArticleFilter(starred = ArticleFilter.Starred.HIDE)))
+        assertEquals(setOf("starred"), load(ArticleFilter(true, ArticleFilter.Starred.ONLY)))
+    }
+
+    @Test
+    fun filterIsSavedInPreferences() {
+        val prefs = context.getSharedPreferences("filter-test", Context.MODE_PRIVATE)
+        assertEquals(ArticleFilter(), ArticleFilter.fromPreferences(prefs))
+        assertFalse(ArticleFilter().isActive)
+
+        val filter = ArticleFilter(true, ArticleFilter.Starred.HIDE)
+        filter.save(prefs)
+
+        assertEquals(filter, ArticleFilter.fromPreferences(prefs))
+        assertTrue(filter.isActive)
+    }
+
     private companion object {
         const val DB_NAME = "FeedReader.db"
     }

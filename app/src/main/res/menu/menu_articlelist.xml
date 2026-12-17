@@ -7,6 +7,32 @@
             android:title="@string/action_refresh"
             app:showAsAction="always"/>
     <item
+            android:id="@+id/action_filter"
+            android:icon="@drawable/ic_filter"
+            android:title="@string/action_filter"
+            app:iconTint="#FFFFFF"
+            app:showAsAction="ifRoom">
+        <menu>
+            <item
+                    android:id="@+id/filter_hide_read"
+                    android:checkable="true"
+                    android:title="@string/filter_hide_read"/>
+            <group
+                    android:id="@+id/filter_starred_group"
+                    android:checkableBehavior="single">
+                <item
+                        android:id="@+id/filter_starred_all"
+                        android:title="@string/filter_starred_all"/>
+                <item
+                        android:id="@+id/filter_starred_only"
+                        android:title="@string/filter_starred_only"/>
+                <item
+                        android:id="@+id/filter_starred_hide"
+                        android:title="@string/filter_starred_hide"/>
+            </group>
+        </menu>
+    </item>
+    <item
             android:id="@+id/action_mark_all_read"
             android:title="@string/action_mark_all_read"
             app:showAsAction="never"/>

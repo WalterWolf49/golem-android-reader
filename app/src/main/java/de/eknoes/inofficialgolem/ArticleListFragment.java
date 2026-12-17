@@ -2,8 +2,10 @@ package de.eknoes.inofficialgolem;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.os.AsyncTask;
 import android.os.Build;
 import android.os.Bundle;
@@ -26,6 +28,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.MenuItemCompat;
 import androidx.core.widget.ImageViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
@@ -54,6 +57,7 @@ public class ArticleListFragment extends Fragment {
     private GolemFetcher fetcher;
     private ArticleAdapter listAdapter;
     private SwipeRefreshLayout mSwipeLayout;
+    private TextView emptyText;
     private OnArticleSelectedListener mListener;
     private final Runnable reloadList = () -> {
         if (listAdapter != null) {
@@ -72,12 +76,76 @@ public class ArticleListFragment extends Fragment {
     }
 
     @Override
+    public void onPrepareOptionsMenu(@NonNull Menu menu) {
+        super.onPrepareOptionsMenu(menu);
+        ArticleFilter filter = currentFilter();
+        MenuItem hideRead = menu.findItem(R.id.filter_hide_read);
+        if (hideRead != null) {
+            hideRead.setChecked(filter.getHideRead());
+        }
+        int starredId;
+        switch (filter.getStarred()) {
+            case ONLY:
+                starredId = R.id.filter_starred_only;
+                break;
+            case HIDE:
+                starredId = R.id.filter_starred_hide;
+                break;
+            default:
+                starredId = R.id.filter_starred_all;
+        }
+        MenuItem starred = menu.findItem(starredId);
+        if (starred != null) {
+            starred.setChecked(true);
+        }
+        MenuItem filterItem = menu.findItem(R.id.action_filter);
+        if (filterItem != null) {
+            // Highlight the filter icon while it hides articles.
+            int color = filter.isActive() ? ContextCompat.getColor(requireContext(), R.color.colorAccent) : Color.WHITE;
+            MenuItemCompat.setIconTintList(filterItem, ColorStateList.valueOf(color));
+        }
+    }
+
+    @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        if (item.getItemId() == R.id.action_mark_all_read) {
+        int id = item.getItemId();
+        ArticleFilter filter = currentFilter();
+        if (id == R.id.action_mark_all_read) {
             markAllRead();
+            return true;
+        } else if (id == R.id.filter_hide_read) {
+            applyFilter(filter.withHideRead(!filter.getHideRead()));
+            return true;
+        } else if (id == R.id.filter_starred_all) {
+            applyFilter(filter.withStarred(ArticleFilter.Starred.ALL));
+            return true;
+        } else if (id == R.id.filter_starred_only) {
+            applyFilter(filter.withStarred(ArticleFilter.Starred.ONLY));
+            return true;
+        } else if (id == R.id.filter_starred_hide) {
+            applyFilter(filter.withStarred(ArticleFilter.Starred.HIDE));
             return true;
         }
         return super.onOptionsItemSelected(item);
+    }
+
+    private ArticleFilter currentFilter() {
+        return ArticleFilter.fromPreferences(PreferenceManager.getDefaultSharedPreferences(requireContext()));
+    }
+
+    private void applyFilter(ArticleFilter filter) {
+        filter.save(PreferenceManager.getDefaultSharedPreferences(requireContext()));
+        requireActivity().invalidateOptionsMenu();
+        listAdapter.reload();
+    }
+
+    /** Shows a hint when the list is empty: either nothing is fetched yet or the filter hides everything. */
+    private void updateEmptyText(boolean empty, boolean filtered) {
+        if (emptyText == null) {
+            return;
+        }
+        emptyText.setVisibility(empty ? View.VISIBLE : View.GONE);
+        emptyText.setText(filtered ? R.string.empty_filtered : R.string.empty_list);
     }
 
     private void markAllRead() {
@@ -123,6 +191,7 @@ public class ArticleListFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         mSwipeLayout = view.findViewById(R.id.swipeRefresh);
+        emptyText = view.findViewById(R.id.emptyText);
         ListView listView = view.findViewById(R.id.articleList);
 
         Log.d(TAG, "onStart: Creating Article List Adapter");
@@ -229,10 +298,13 @@ public class ArticleListFragment extends Fragment {
 
         /** Loads the articles in the background and shows them when done. */
         void reload() {
-            int limit = PreferenceManager.getDefaultSharedPreferences(context).getInt("article_limit", 200);
-            repository.runAsync(() -> repository.loadArticles(limit), loaded -> {
+            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+            int limit = prefs.getInt("article_limit", 200);
+            ArticleFilter filter = ArticleFilter.fromPreferences(prefs);
+            repository.runAsync(() -> repository.loadArticles(limit, filter), loaded -> {
                 articles = loaded;
                 notifyDataSetChanged();
+                updateEmptyText(loaded.isEmpty(), filter.isActive());
             });
         }
 

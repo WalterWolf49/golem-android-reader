@@ -8,6 +8,9 @@
         tools:showIn="@layout/content_main"
         tools:context=".MainActivity"
         android:orientation="vertical">
+    <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
             android:id="@+id/swipeRefresh"
             android:layout_width="match_parent"
@@ -19,4 +22,17 @@
                 tools:listitem="@layout/list_article">
         </ListView>
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+    <!-- Not clickable, so pulling down on it still reaches the list and refreshes. -->
+    <TextView
+            android:id="@+id/emptyText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:padding="32dp"
+            android:textAppearance="@style/AppTheme.Body"
+            android:visibility="gone"
+            tools:text="@string/empty_filtered"
+            tools:visibility="visible"/>
+    </FrameLayout>
 </LinearLayout>
