@@ -1,0 +1,6 @@
+* Artikel merken, um sie später zu lesen
+* Gelesene Artikel werden gespeichert; einzelne Artikel oder die ganze Liste als gelesen oder ungelesen markieren
+* Listeneinträge wischen, um sie zu merken oder als gelesen zu markieren
+* Liste nach gelesenen und gemerkten Artikeln filtern
+* Artikel ausblenden, deren Titel, Dachzeile oder Anreißer ein Muster enthält (Einstellungen)
+* Die Liste behält ihre Scrollposition, wenn man zu ihr zurückkehrt

@@ -1,0 +1,6 @@
+* Star articles to read them later
+* Read articles are remembered; mark articles or the whole list as read or unread
+* Swipe list items to star them or mark them read
+* Filter the list by read and starred articles
+* Hide articles whose title, subheading or teaser matches a pattern (Settings)
+* The list keeps its scroll position when you come back to it
