@@ -60,13 +60,14 @@ build; upload its AAB by hand, or publish a new release instead.
 ## Making a release
 
 1. Bump `versionCode` (must increase for every Play upload) and `versionName` in
-   `app/build.gradle`.
+   `app/build.gradle`. `versionName` has the form `<major>.<versionCode>.<hotfix>`,
+   e.g. `2.151.0`: set the middle part to the new `versionCode` and the hotfix to `0`.
 2. Add release notes as `metadata/en-US/changelogs/<versionCode>.txt` and
    `metadata/de-DE/changelogs/<versionCode>.txt` (Play limit: 500 characters). They
    become Play's "What's new".
 3. Commit and push to `master`.
 4. On GitHub, open Releases → Draft a new release. Choose or create the tag
-   `v<versionName>` (e.g. `v1.3.0`) on `master`, write the release notes, and click
+   `v<versionName>` (e.g. `v2.151.0`) on `master`, write the release notes, and click
    **Publish release**. (Saving as a draft does not start a build.)
 5. The workflow attaches `app-release.aab` and `app-release.apk` to the release after a
    few minutes. It fails without building if the tag does not match `versionName`.
