@@ -2,9 +2,6 @@ package de.eknoes.inofficialgolem;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
-import android.database.Cursor;
-import android.database.DataSetObserver;
-import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Bitmap;
 import android.os.AsyncTask;
 import android.os.Build;
@@ -34,8 +31,9 @@ import com.android.volley.toolbox.Volley;
 import org.jetbrains.annotations.NotNull;
 
 import java.text.DateFormat;
+import java.util.Collections;
 import java.util.Date;
-import java.util.concurrent.Callable;
+import java.util.List;
 
 import de.eknoes.inofficialgolem.updater.GolemFetcher;
 import de.eknoes.inofficialgolem.utils.NetworkUtils;
@@ -49,6 +47,11 @@ public class ArticleListFragment extends Fragment {
     private ArticleAdapter listAdapter;
     private SwipeRefreshLayout mSwipeLayout;
     private OnArticleSelectedListener mListener;
+    private final Runnable reloadList = () -> {
+        if (listAdapter != null) {
+            listAdapter.reload();
+        }
+    };
 
     public ArticleListFragment() {
         super(R.layout.fragment_articlelist);
@@ -106,6 +109,20 @@ public class ArticleListFragment extends Fragment {
     }
 
     @Override
+    public void onStart() {
+        super.onStart();
+        ArticleRepository repository = ArticleRepository.get(requireContext());
+        repository.addListener(reloadList);
+        listAdapter.reload();
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        ArticleRepository.get(requireContext()).removeListener(reloadList);
+    }
+
+    @Override
     public void onResume() {
         super.onResume();
         long last_refresh = PreferenceManager.getDefaultSharedPreferences(getContext()).getLong("last_refresh", 0);
@@ -132,9 +149,7 @@ public class ArticleListFragment extends Fragment {
             }
 
             fetcher = new GolemFetcher(requireContext(), () -> {
-                if (listAdapter != null) {
-                    listAdapter.notifyDataSetChanged();
-                }
+                ArticleRepository.get(requireContext()).articlesUpdated();
                 mSwipeLayout.setRefreshing(false);
                 return null;
             });
@@ -152,25 +167,16 @@ public class ArticleListFragment extends Fragment {
     private class ArticleAdapter extends BaseAdapter {
 
         private final LayoutInflater inflater;
-        private final SQLiteDatabase db;
         private final ImageLoader imgLoader;
         private final Context context;
-        private Cursor cursor;
+        private final ArticleRepository repository;
+        private List<Article> articles = Collections.emptyList();
 
         ArticleAdapter() {
             super();
             context = requireContext().getApplicationContext();
             inflater = (LayoutInflater) context.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
-            FeedReaderDbHelper dbHelper = FeedReaderDbHelper.getInstance(context);
-            db = dbHelper.getReadableDatabase();
-            loadData();
-            this.registerDataSetObserver(new DataSetObserver() {
-                @Override
-                public void onChanged() {
-                    super.onChanged();
-                    loadData();
-                }
-            });
+            repository = ArticleRepository.get(context);
 
             imgLoader = new ImageLoader(Volley.newRequestQueue(context), new ImageLoader.ImageCache() {
                 private final LruCache<String, Bitmap> mCache = new LruCache<>(10);
@@ -187,63 +193,28 @@ public class ArticleListFragment extends Fragment {
             });
         }
 
-        private void loadData() {
-            String[] columns = {
-                    FeedReaderContract.Article.COLUMN_NAME_ID,
-                    FeedReaderContract.Article.COLUMN_NAME_TITLE,
-                    FeedReaderContract.Article.COLUMN_NAME_SUBHEADING,
-                    FeedReaderContract.Article.COLUMN_NAME_TEASER,
-                    FeedReaderContract.Article.COLUMN_NAME_DATE,
-                    FeedReaderContract.Article.COLUMN_NAME_IMG,
-                    FeedReaderContract.Article.COLUMN_NAME_URL,
-                    FeedReaderContract.Article.COLUMN_NAME_COMMENTURL,
-                    FeedReaderContract.Article.COLUMN_NAME_COMMENTNR,
-                    FeedReaderContract.Article.COLUMN_NAME_OFFLINE,
-                    FeedReaderContract.Article.COLUMN_NAME_FULLTEXT
-            };
-
-            String sort = FeedReaderContract.Article.COLUMN_NAME_DATE + " DESC";
-            String limit = "0, " + PreferenceManager.getDefaultSharedPreferences(context).getInt("article_limit", 200);
-
-
-            cursor = db.query(
-                    FeedReaderContract.Article.TABLE_NAME,
-                    columns,
-                    null,
-                    null,
-                    null,
-                    null,
-                    sort,
-                    limit);
+        /** Loads the articles in the background and shows them when done. */
+        void reload() {
+            int limit = PreferenceManager.getDefaultSharedPreferences(context).getInt("article_limit", 200);
+            repository.runAsync(() -> repository.loadArticles(limit), loaded -> {
+                articles = loaded;
+                notifyDataSetChanged();
+            });
         }
 
         @Override
         public int getCount() {
-            return cursor.getCount();
+            return articles.size();
         }
 
         @Override
         public Article getItem(int position) {
-            cursor.moveToPosition(position);
-            Article a = new Article();
-            a.setId(cursor.getInt(cursor.getColumnIndexOrThrow(FeedReaderContract.Article.COLUMN_NAME_ID)));
-            a.setTitle(cursor.getString(cursor.getColumnIndexOrThrow(FeedReaderContract.Article.COLUMN_NAME_TITLE)));
-            a.setSubheadline(cursor.getString(cursor.getColumnIndexOrThrow(FeedReaderContract.Article.COLUMN_NAME_SUBHEADING)));
-            a.setTeaser(cursor.getString(cursor.getColumnIndexOrThrow(FeedReaderContract.Article.COLUMN_NAME_TEASER)));
-            a.setDate(cursor.getLong(cursor.getColumnIndexOrThrow(FeedReaderContract.Article.COLUMN_NAME_DATE)));
-            a.setImgUrl(cursor.getString(cursor.getColumnIndexOrThrow(FeedReaderContract.Article.COLUMN_NAME_IMG)));
-            a.setCommentUrl(cursor.getString(cursor.getColumnIndexOrThrow(FeedReaderContract.Article.COLUMN_NAME_COMMENTURL)));
-            a.setCommentNr(cursor.getString(cursor.getColumnIndexOrThrow(FeedReaderContract.Article.COLUMN_NAME_COMMENTNR)));
-            a.setUrl(cursor.getString(cursor.getColumnIndexOrThrow(FeedReaderContract.Article.COLUMN_NAME_URL)));
-            a.setOffline(cursor.getInt(cursor.getColumnIndexOrThrow(FeedReaderContract.Article.COLUMN_NAME_OFFLINE)) == 1);
-            a.setFulltext(cursor.getString(cursor.getColumnIndexOrThrow(FeedReaderContract.Article.COLUMN_NAME_FULLTEXT)));
-            return a;
+            return articles.get(position);
         }
 
         @Override
         public long getItemId(int position) {
-            cursor.moveToPosition(position);
-            return cursor.getLong(cursor.getColumnIndexOrThrow(FeedReaderContract.Article.COLUMN_NAME_ID));
+            return articles.get(position).getId();
         }
 
         @Override

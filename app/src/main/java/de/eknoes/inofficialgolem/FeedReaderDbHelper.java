@@ -5,8 +5,10 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 import android.util.Log;
 
+import androidx.annotation.VisibleForTesting;
+
 public class FeedReaderDbHelper extends SQLiteOpenHelper {
-    private static final int DATABASE_VERSION = 15;
+    private static final int DATABASE_VERSION = 16;
     private static final String DATABASE_NAME = "FeedReader.db";
     private static final String TAG = "FeedReaderDbHelper";
     private static final String SQL_CREATE_ENTRIES =
@@ -22,8 +24,15 @@ public class FeedReaderDbHelper extends SQLiteOpenHelper {
                     FeedReaderContract.Article.COLUMN_NAME_DATE + " INTEGER," +
                     FeedReaderContract.Article.COLUMN_NAME_FULLTEXT + " TEXT," +
                     //FeedReaderContract.Article.COLUMN_NAME_AUTHORS + " TEXT," +
-                    FeedReaderContract.Article.COLUMN_NAME_OFFLINE + " INTEGER" +
+                    FeedReaderContract.Article.COLUMN_NAME_OFFLINE + " INTEGER," +
+                    FeedReaderContract.Article.COLUMN_NAME_READ + " INTEGER NOT NULL DEFAULT 0," +
+                    FeedReaderContract.Article.COLUMN_NAME_READ_AT + " INTEGER," +
+                    FeedReaderContract.Article.COLUMN_NAME_STARRED + " INTEGER NOT NULL DEFAULT 0," +
+                    FeedReaderContract.Article.COLUMN_NAME_STARRED_AT + " INTEGER" +
                     ")";
+    private static final String SQL_CREATE_URL_INDEX =
+            "CREATE INDEX IF NOT EXISTS articles_url ON " + FeedReaderContract.Article.TABLE_NAME +
+                    " (" + FeedReaderContract.Article.COLUMN_NAME_URL + ")";
     private static final String SQL_DELETE_ENTRIES = "DROP TABLE IF EXISTS " + FeedReaderContract.Article.TABLE_NAME;
     private static FeedReaderDbHelper self;
 
@@ -32,16 +41,26 @@ public class FeedReaderDbHelper extends SQLiteOpenHelper {
         super(context, DATABASE_NAME, null, DATABASE_VERSION);
     }
 
-    public static FeedReaderDbHelper getInstance(Context c) {
+    public static synchronized FeedReaderDbHelper getInstance(Context c) {
         if (self == null) {
-            self = new FeedReaderDbHelper(c);
+            self = new FeedReaderDbHelper(c.getApplicationContext());
         }
         return self;
+    }
+
+    /** Closes and forgets the shared instance, so each test starts from its own database file. */
+    @VisibleForTesting
+    static synchronized void resetInstanceForTests() {
+        if (self != null) {
+            self.close();
+            self = null;
+        }
     }
 
     @Override
     public void onCreate(SQLiteDatabase db) {
         db.execSQL(SQL_CREATE_ENTRIES);
+        db.execSQL(SQL_CREATE_URL_INDEX);
     }
 
     @Override
@@ -50,6 +69,16 @@ public class FeedReaderDbHelper extends SQLiteOpenHelper {
             if (oldVersion < 15) {
                 db.execSQL(SQL_DELETE_ENTRIES);
                 onCreate(db);
+                return;
+            }
+            if (oldVersion < 16) {
+                // Keep the cached articles: only add the columns for read and starred state.
+                String table = FeedReaderContract.Article.TABLE_NAME;
+                db.execSQL("ALTER TABLE " + table + " ADD COLUMN " + FeedReaderContract.Article.COLUMN_NAME_READ + " INTEGER NOT NULL DEFAULT 0");
+                db.execSQL("ALTER TABLE " + table + " ADD COLUMN " + FeedReaderContract.Article.COLUMN_NAME_READ_AT + " INTEGER");
+                db.execSQL("ALTER TABLE " + table + " ADD COLUMN " + FeedReaderContract.Article.COLUMN_NAME_STARRED + " INTEGER NOT NULL DEFAULT 0");
+                db.execSQL("ALTER TABLE " + table + " ADD COLUMN " + FeedReaderContract.Article.COLUMN_NAME_STARRED_AT + " INTEGER");
+                db.execSQL(SQL_CREATE_URL_INDEX);
             }
         } catch (Exception e) {
             Log.e(TAG, "onUpgrade: Exception on Database upgrade. Recreation!");
