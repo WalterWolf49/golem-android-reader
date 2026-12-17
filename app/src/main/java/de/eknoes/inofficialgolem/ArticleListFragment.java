@@ -12,6 +12,7 @@ import android.util.LruCache;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
@@ -25,6 +26,7 @@ import androidx.fragment.app.Fragment;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.android.volley.toolbox.ImageLoader;
+import com.google.android.material.snackbar.Snackbar;
 import com.android.volley.toolbox.NetworkImageView;
 import com.android.volley.toolbox.Volley;
 
@@ -43,6 +45,7 @@ import de.eknoes.inofficialgolem.utils.NetworkUtils;
  */
 public class ArticleListFragment extends Fragment {
     private static final String TAG = "ArticleListFragment";
+    private static final float READ_ALPHA = 0.5f;
     private GolemFetcher fetcher;
     private ArticleAdapter listAdapter;
     private SwipeRefreshLayout mSwipeLayout;
@@ -61,6 +64,32 @@ public class ArticleListFragment extends Fragment {
     public void onCreateOptionsMenu(@NotNull Menu menu, @NotNull MenuInflater inflater) {
         super.onCreateOptionsMenu(menu, inflater);
         inflater.inflate(R.menu.menu_articlelist, menu);
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        if (item.getItemId() == R.id.action_mark_all_read) {
+            markAllRead();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
+
+    private void markAllRead() {
+        ArticleRepository repository = ArticleRepository.get(requireContext());
+        repository.runAsync(repository::markAllRead, urls -> {
+            View view = getView();
+            if (view == null) {
+                return;
+            }
+            if (urls.isEmpty()) {
+                Snackbar.make(view, R.string.nothing_unread, Snackbar.LENGTH_SHORT).show();
+                return;
+            }
+            Snackbar.make(view, getString(R.string.marked_all_read, urls.size()), Snackbar.LENGTH_LONG)
+                    .setAction(R.string.undo, v -> repository.runAsync(() -> repository.setRead(urls, false)))
+                    .show();
+        });
     }
 
     @Override
@@ -240,6 +269,14 @@ public class ArticleListFragment extends Fragment {
             info.setText(infoText);
 
             image.setImageUrl(art.getImgUrl(), imgLoader);
+
+            // Read articles are dimmed; views are recycled, so always set the alpha.
+            float alpha = art.isRead() ? READ_ALPHA : 1f;
+            title.setAlpha(alpha);
+            subheading.setAlpha(alpha);
+            teaser.setAlpha(alpha);
+            info.setAlpha(alpha);
+            image.setAlpha(alpha);
             return view;
         }
 

@@ -262,7 +262,13 @@ public class ArticleFragment extends Fragment {
         protected Void doInBackground(Void... params) {
             Context c = getContext();
             if (url != null && c != null) {
-                article = ArticleRepository.get(c).findByUrl(url);
+                ArticleRepository repository = ArticleRepository.get(c);
+                article = repository.findByUrl(url);
+                if (article != null && !noArticle && !article.isRead()) {
+                    // Opening an article marks it read; the list updates through the repository's listeners.
+                    repository.setRead(url, true);
+                    article.setRead(true);
+                }
             }
             return null;
         }
