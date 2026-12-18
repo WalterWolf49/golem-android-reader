@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <item type="bool" name="twoPaneMode">false</item>
+    <string name="contact_email" translatable="false">contact@yves.tech</string>
+    <string name="website_url" translatable="false">https://walterwolf49.github.io/golem-android-reader/</string>
 </resources>

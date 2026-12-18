@@ -96,7 +96,7 @@ public class MainActivity extends AppCompatActivity implements ArticleListFragme
                 @Override
                 public void onClick(View v) {
                     Intent emailIntent = new Intent(Intent.ACTION_SENDTO, Uri.fromParts(
-                            "mailto", "contact@yves.tech", null));
+                            "mailto", getString(R.string.contact_email), null));
                     emailIntent.putExtra(Intent.EXTRA_SUBJECT, "Inofficial golem.de Reader");
                     startActivity(Intent.createChooser(emailIntent, getResources().getString(R.string.sendMail)));
                 }
@@ -167,6 +167,12 @@ public class MainActivity extends AppCompatActivity implements ArticleListFragme
         } else if (id == R.id.action_settings) {
             Intent i = new Intent(this, SettingsActivity.class);
             startActivity(i);
+        } else if (id == R.id.action_contact) {
+            Intent emailIntent = new Intent(Intent.ACTION_SENDTO, Uri.fromParts(
+                    "mailto", getString(R.string.contact_email), null));
+            emailIntent.putExtra(Intent.EXTRA_SUBJECT, "Unofficial Golem Reader");
+            startActivity(Intent.createChooser(emailIntent, getResources().getString(R.string.sendMail)));
+            return true;
         } else if (id == R.id.action_imprint) {
             Intent intent = new Intent(this, ArticleView.class);
             intent.setData(Uri.parse("https://www.golem.de/sonstiges/impressum.html"));

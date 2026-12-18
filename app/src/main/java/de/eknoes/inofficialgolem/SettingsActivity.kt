@@ -44,6 +44,9 @@ class SettingsActivity : AppCompatActivity() {
 
             setUpExcludePatterns()
 
+            findPreference<Preference>("start_contact")?.summary =
+                getString(R.string.pref_contact_sum, getString(R.string.contact_email))
+
             val aboKey = findPreference<EditTextPreference>("abo_key")
             aboKey?.setOnPreferenceChangeListener { _: Preference, _: Any ->
                 PreferenceManager.getDefaultSharedPreferences(requireContext()).edit().putLong("last_refresh", 0).apply()
@@ -117,17 +120,23 @@ class SettingsActivity : AppCompatActivity() {
 
                 "github" -> {
                     val intent = Intent(Intent.ACTION_VIEW)
-                    intent.data = Uri.parse("https://github.com/eknoes/golem-android-reader/issues")
+                    intent.data = Uri.parse("https://github.com/WalterWolf49/golem-android-reader/issues")
                     startActivity(intent)
                     return true
                 }
 
                 "start_contact" -> {
                     val intent = Intent(Intent.ACTION_SENDTO).apply {
-                        data = Uri.parse("mailto:contact@yves.tech")
+                        data = Uri.parse("mailto:" + getString(R.string.contact_email))
                         putExtra(Intent.EXTRA_SUBJECT, "Unofficial Golem Reader")
-                        putExtra(Intent.EXTRA_TEXT, "Hi Sönke,")
                     }
+                    startActivity(Intent.createChooser(intent, getString(R.string.sendMail)))
+                    return true
+                }
+
+                "website" -> {
+                    val intent = Intent(Intent.ACTION_VIEW)
+                    intent.data = Uri.parse(getString(R.string.website_url))
                     startActivity(intent)
                     return true
                 }
