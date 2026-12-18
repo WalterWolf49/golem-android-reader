@@ -1,0 +1,2 @@
+* Artikelliste nach neuesten oder ältesten zuerst sortieren (Menü → Sortierung)
+* Rückgängig in der Snackbar zeigt das Antippen an, und gewischte Artikel gleiten ruhiger zurück
