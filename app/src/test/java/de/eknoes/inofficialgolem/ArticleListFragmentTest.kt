@@ -30,6 +30,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.fakes.RoboMenuItem
 import org.robolectric.annotation.Config
 import java.time.Duration
 
@@ -113,6 +114,28 @@ class ArticleListFragmentTest {
                 waitUntil { list.getChildAt(0).findViewById<View>(R.id.articleTitle).alpha < 1f }
                 list.performAction(0, context.getString(R.string.action_mark_unread))
                 waitUntil { !ArticleRepository.get(context).findByUrl("https://www.golem.de/a.html")!!.isRead }
+            }
+        }
+    }
+
+    @Test
+    fun sortMenuSwitchesBetweenNewestAndOldestFirst() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val list = activity.findViewById<RecyclerView>(R.id.articleList)
+                waitUntil { list.childCount == 2 }
+                assertEquals(listOf("Erster", "Zweiter"), list.titles())
+
+                val fragment = activity.supportFragmentManager.fragments.filterIsInstance<ArticleListFragment>().first()
+                @Suppress("DEPRECATION")
+                fragment.onOptionsItemSelected(RoboMenuItem(R.id.sort_oldest_first))
+                waitUntil { list.titles() == listOf("Zweiter", "Erster") }
+                assertTrue(PreferenceManager.getDefaultSharedPreferences(context)
+                    .getBoolean(ArticleListFragment.PREF_OLDEST_FIRST, false))
+
+                @Suppress("DEPRECATION")
+                fragment.onOptionsItemSelected(RoboMenuItem(R.id.sort_newest_first))
+                waitUntil { list.titles() == listOf("Erster", "Zweiter") }
             }
         }
     }

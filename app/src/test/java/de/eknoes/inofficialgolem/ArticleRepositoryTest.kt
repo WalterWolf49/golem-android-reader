@@ -129,6 +129,17 @@ class ArticleRepositoryTest {
     }
 
     @Test
+    fun oldestFirstReversesTheOrderButKeepsTheNewestArticles() {
+        insert("old", 1000)
+        insert("new", 3000)
+        insert("mid", 2000)
+
+        val urls = repository().loadArticles(2, oldestFirst = true).map { it.url }
+
+        assertEquals(listOf("mid", "new"), urls)
+    }
+
+    @Test
     fun starredArticlesAreKeptBeyondTheLimit() {
         insert("old", 1000)
         insert("new", 3000)
