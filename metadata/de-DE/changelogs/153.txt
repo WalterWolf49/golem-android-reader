@@ -1,0 +1,1 @@
+* Wenn gelesene Artikel ausgeblendet sind, bleibt ein gerade gelesener Artikel nach der Rückkehr zur Liste noch 10 Minuten sichtbar und verschwindet dann
