@@ -1,0 +1,4 @@
+* Neu: "Kontakt" im Menü und in den Einstellungen, um dem Entwickler eine E-Mail zu schreiben
+* Einstellungen: neuer Bereich "Kontakt & Info" mit Link zur Webseite der App
+* Die Artikelliste zeigt Golem.de als Quelle jedes Artikels
+* Der GitHub-Link öffnet jetzt das richtige Repository
