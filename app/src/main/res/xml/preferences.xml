@@ -97,6 +97,17 @@
             app:key="info_category"
         app:title="@string/setting_contact">
         <Preference
+                app:key="start_contact"
+                app:title="@string/pref_contact_title"
+                android:icon="@drawable/ic_contact">
+        </Preference>
+        <Preference
+                app:key="website"
+                app:title="@string/pref_website_title"
+                app:summary="@string/pref_website_sum"
+                android:icon="@drawable/ic_legal">
+        </Preference>
+        <Preference
                 app:key="open_imprint"
                 app:title="@string/pref_imprint_title"
                 app:summary="@string/pref_imprint_desc"
@@ -107,12 +118,6 @@
                 app:title="@string/pref_github_title"
                 app:summary="@string/pref_github_sum"
                 android:icon="@drawable/ic_github">
-        </Preference>
-        <Preference
-                app:key="start_contact"
-                app:title="@string/pref_contact_title"
-                app:summary="@string/pref_contact_sum"
-                android:icon="@drawable/ic_contact">
         </Preference>
         <Preference
                 app:key="join_beta"

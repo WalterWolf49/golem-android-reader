@@ -4,7 +4,7 @@
     <string name="action_refresh">Aktualisieren</string>
     <string name="action_settings">Einstellungen</string>
     <string name="action_share">Teilen</string>
-    <string name="article_published">Veröffentlicht am %s</string>
+    <string name="article_published">Veröffentlicht am %s · Quelle: Golem.de</string>
     <string name="how_to_key">Golem.de Pur Account</string>
     <string name="how_to_key_content">Hier können Sie Ihren Golem Pur RSS-Feed Token unter Volltext-RSS-Feed finden. Die Zeichen nach http://rss.golem.de/rss_sub.php?token= sind Ihr Token. Außerdem können Sie hier auch ein Abo abschließen.</string>
     <string name="pref_abo_key_sum">Geben Sie hier Ihren Token an. Dieser wird benötigt, um auf den werbefreien Volltext RSS-Feed zuzugreifen.</string>
@@ -51,15 +51,19 @@
     <string name="how_to_darkmode">Dark Mode</string>
     <string name="how_to_darkmode_content">Mit einem Pur Account, können Sie einen Dark Mode für die Online Inhalte aktivieren.</string>
     <string name="pref_contact_title">Kontakt</string>
+    <string name="setting_contact">KONTAKT &amp; INFO</string>
+    <string name="action_contact">Kontakt</string>
+    <string name="pref_website_title">Webseite</string>
+    <string name="pref_website_sum">Webseite der App mit Kontaktinformationen</string>
     <string name="pref_github_sum">Dies ist keine offizielle golem.de App. Wenn Sie einen Bug melden wollen oder Ideen zur Verbesserung haben, öffnen Sie unser Github Repository</string>
-    <string name="pref_contact_sum">Schreiben Sie mir eine Mail mit Feedback an contact@yves.tech</string>
+    <string name="pref_contact_sum">Fragen, Feedback oder Probleme? Schreiben Sie dem Entwickler eine E-Mail an %s</string>
     <string name="filter_view_golem">Golem.de Artikel öffnen</string>
     <string name="licenses">Lizenzen</string>
     <string name="licenses_summary">Zeige genutzte Komponenten und deren Lizenz an</string>
     <string name="pref_imprint_title">Impressum Golem.de</string>
     <string name="pref_imprint_desc">Zeige Kontaktdaten und rechtliche Informationen von Golem.de</string>
     <string name="open_browser">Wählen Sie einen Browser aus</string>
-    <string name="action_imprint">Golem.de Kontakt</string>
+    <string name="action_imprint">Impressum Golem.de</string>
     <string name="synchronize_only_if_wi_fi_is_available">Synchronisiere nur mit WLAN</string>
     <string name="if_enabled_articles_will_be_synchronized_only_when_wi_fi_is_available">Wenn aktiviert, werden Artikel beim Start nur synchronisiert, wenn WLAN verfügbar ist.</string>
     <string name="action_mark_all_read">Alle als gelesen markieren</string>

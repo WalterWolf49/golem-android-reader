@@ -6,7 +6,7 @@
     <string name="refresh_error_connection">No connection while refreshing articles</string>
     <string name="refresh_error_timeout">Timeout while refreshing articles</string>
     <string name="refresh_error_invalid_abo">Invalid subscription key, can\'t refresh</string>
-    <string name="article_published">Published on %s</string>
+    <string name="article_published">Published on %s · Source: Golem.de</string>
     <string name="golem_title" translatable="false">golem.de</string>
     <string name="action_share">Share</string>
     <string name="shareAppText">Try this App for reading golem.de: %s</string>
@@ -24,10 +24,13 @@
     <string name="pref_abo_key" translatable="false">Golem Pur Token</string>
     <string name="pref_abo_key_sum">Add your Token here. It is required to access the ad-free fulltext feed.</string>
     <string name="action_open_webbrowser">Open in Browser</string>
-    <string name="setting_contact" translatable="false">INFO</string>
+    <string name="setting_contact">CONTACT &amp; INFO</string>
     <string name="how_to_key">Golem.de Pur Account</string>
     <string name="how_to_key_content">You can find your RSS-feed token here under Fulltext-RSS-Feed. The characters after \"http://rss.golem.de/rss_sub.php?token=\" make up your token.</string>
-    <string name="pref_contact_title">Contact</string>
+    <string name="pref_contact_title">Contact us</string>
+    <string name="action_contact">Contact us</string>
+    <string name="pref_website_title">Website</string>
+    <string name="pref_website_sum">App website with contact information</string>
     <string name="privacy_sum">Click here to open our Data Privacy Policy</string>
     <string name="privacy_title">Data Privacy Policy</string>
     <string name="err_no_network">Sorry, this article is not available offline.</string>
@@ -65,7 +68,7 @@
     <string name="pref_github_title" translatable="false">Github</string>
     <string name="pref_github_sum">This is not an official golem.de App. If you want to report a bug or have any ideas for improving this application just click here to open our github repository</string>
     <string name="action_settings">Settings</string>
-    <string name="pref_contact_sum">Drop me a mail with feedback at contact@yves.tech</string>
+    <string name="pref_contact_sum">Questions, feedback or problems? Email the developer at %s</string>
 
     <string name="filter_view_golem">Open Golem.de Articles</string>
     <string name="licenses">Licenses</string>
@@ -74,7 +77,7 @@
     <string name="pref_imprint_desc">Show contact and legal information of Golem.de</string>
 
     <string name="open_browser">Select a browser</string>
-    <string name="action_imprint">Golem.de Contact</string>
+    <string name="action_imprint">Golem.de Imprint</string>
     <string name="synchronize_only_if_wi_fi_is_available">Synchronize with Wi-Fi only</string>
     <string name="if_enabled_articles_will_be_synchronized_only_when_wi_fi_is_available">If enabled, articles will only be synchronized at startup when Wi-Fi is available.</string>
     <string name="action_mark_all_read">Mark all as read</string>

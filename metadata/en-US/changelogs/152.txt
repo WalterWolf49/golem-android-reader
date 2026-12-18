@@ -1,0 +1,4 @@
+* New "Contact us" in the menu and settings to email the developer
+* Settings: new "Contact & Info" section with a link to the app website
+* The article list shows Golem.de as the source of each article
+* The GitHub link now opens the right repository
