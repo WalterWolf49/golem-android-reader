@@ -10,6 +10,7 @@ import android.graphics.Paint
 import android.os.AsyncTask
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.util.Log
 import android.util.LruCache
 import android.util.TypedValue
@@ -30,6 +31,7 @@ import androidx.core.view.MenuItemCompat
 import androidx.core.view.ViewCompat
 import androidx.core.widget.ImageViewCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.DividerItemDecoration
@@ -63,6 +65,9 @@ class ArticleListFragment : Fragment(R.layout.fragment_articlelist) {
     private var pendingPosition: ListPosition? = null
     private var listener: OnArticleSelectedListener? = null
     private val reloadList = Runnable { reload() }
+
+    /** Reloads once a recently read article's time is up, so the filter hides it. */
+    private val expireRead = Runnable { reload() }
 
     private val repository: ArticleRepository
         get() = ArticleRepository.get(requireContext())
@@ -135,6 +140,7 @@ class ArticleListFragment : Fragment(R.layout.fragment_articlelist) {
     override fun onStop() {
         super.onStop()
         repository.removeListener(reloadList)
+        list?.removeCallbacks(expireRead)
         capturePosition()?.let { lastPosition = it }
     }
 
@@ -208,11 +214,25 @@ class ArticleListFragment : Fragment(R.layout.fragment_articlelist) {
         val filter = ArticleFilter.fromPreferences(prefs)
         val excludeFilter = ExcludeFilter.fromPreferences(prefs)
         val repository = ArticleRepository.get(context)
-        repository.runAsync({ repository.loadArticles(limit, filter, excludeFilter) }) { loaded ->
+        val keep = if (filter.hideRead) keptRead.keep(SystemClock.elapsedRealtime()) else emptySet()
+        repository.runAsync({ repository.loadArticles(limit, filter, excludeFilter, keep) }) { loaded ->
             val articleAdapter = adapter ?: return@runAsync
             articleAdapter.submitList(loaded) { restorePosition() }
             showEmptyText(loaded.isEmpty(), filter.isActive)
+            if (filter.hideRead && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                keptRead.shown(loaded, SystemClock.elapsedRealtime())
+            }
+            scheduleReadExpiry()
         }
+    }
+
+    /** Reloads when the first article kept by [keptRead] has had its time, so it goes. */
+    private fun scheduleReadExpiry() {
+        val list = list ?: return
+        list.removeCallbacks(expireRead)
+        val expiry = keptRead.firstExpiry() ?: return
+        val delay = expiry - SystemClock.elapsedRealtime()
+        list.postDelayed(expireRead, delay.coerceAtLeast(0) + EXPIRY_SLACK_MILLIS)
     }
 
     /** Shows a hint when the list is empty: either nothing is fetched yet or the filter hides everything. */
@@ -269,6 +289,8 @@ class ArticleListFragment : Fragment(R.layout.fragment_articlelist) {
         ArticleFilter.fromPreferences(PreferenceManager.getDefaultSharedPreferences(requireContext()))
 
     private fun applyFilter(filter: ArticleFilter) {
+        // Switching the filter hides read articles at once, not after a while.
+        keptRead.clear()
         filter.save(PreferenceManager.getDefaultSharedPreferences(requireContext()))
         requireActivity().invalidateOptionsMenu()
         reload()
@@ -518,6 +540,47 @@ class ArticleListFragment : Fragment(R.layout.fragment_articlelist) {
         }
     }
 
+    /**
+     * Which read articles the list keeps showing while read articles are hidden. An article
+     * the list showed unread and finds read on a later load (marked read in the list, or opened
+     * and read meanwhile) stays for [KEEP_READ_MILLIS] from that load, that is from when the
+     * reader is back at the list, then goes. Times are [SystemClock.elapsedRealtime].
+     */
+    @VisibleForTesting
+    internal class KeptRead {
+        /** Articles last shown unread: they may be read by the next load. */
+        private var shownUnread = emptySet<Int>()
+
+        /** Read articles still shown, with the time each goes. */
+        private val expiries = mutableMapOf<Int, Long>()
+
+        /** The ids the next load at [now] should keep, even when read. */
+        @Synchronized
+        fun keep(now: Long): Set<Int> {
+            expiries.values.removeAll { it <= now }
+            return shownUnread + expiries.keys
+        }
+
+        /** Records the list as loaded and shown at [now]. */
+        @Synchronized
+        fun shown(articles: List<Article>, now: Long) {
+            for (article in articles) {
+                if (article.isRead && article.id in shownUnread) expiries[article.id] = now + KEEP_READ_MILLIS
+                if (!article.isRead) expiries.remove(article.id)
+            }
+            shownUnread = articles.filter { !it.isRead }.map { it.id }.toSet()
+        }
+
+        @Synchronized
+        fun firstExpiry(): Long? = expiries.values.minOrNull()
+
+        @Synchronized
+        fun clear() {
+            shownUnread = emptySet()
+            expiries.clear()
+        }
+    }
+
     private data class ListPosition(val articleId: Int, val index: Int, val offset: Int) {
         fun toArray() = intArrayOf(articleId, index, offset)
 
@@ -536,14 +599,24 @@ class ArticleListFragment : Fragment(R.layout.fragment_articlelist) {
          */
         private var lastPosition: ListPosition? = null
 
-        /** Forgets the remembered list position, so each test starts at the top. */
+        /** Read articles still shown while read articles are hidden; kept as long as the process. */
+        private val keptRead = KeptRead()
+
+        /** How long a read article stays in the list, counted from when the list shows it read. */
+        const val KEEP_READ_MILLIS = 10 * 60 * 1000L
+
+        /** Forgets the remembered list position and kept articles, so each test starts afresh. */
         @VisibleForTesting
         fun forgetPositionForTests() {
             lastPosition = null
+            keptRead.clear()
         }
 
         private const val TAG = "ArticleListFragment"
         private const val READ_ALPHA = 0.5f
+
+        /** Waits a little past the expiry, so the reload surely finds the article's time up. */
+        private const val EXPIRY_SLACK_MILLIS = 500L
 
         /** How far, as a fraction of the item's width, a swipe must go to act on release. */
         private const val ACTION_FRACTION = 0.3f

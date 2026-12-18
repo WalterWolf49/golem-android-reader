@@ -161,6 +161,20 @@ class ArticleRepositoryTest {
     }
 
     @Test
+    fun hideReadStillShowsReadArticlesItIsToldToKeep() {
+        insert("plain", 1000)
+        insert("read", 2000)
+        insert("readToo", 3000)
+        repository().setRead("read", true)
+        repository().setRead("readToo", true)
+        val keep = listOf(repository().findByUrl("read")!!.id)
+
+        val urls = repository().loadArticles(10, ArticleFilter(hideRead = true), keepReadIds = keep).map { it.url }
+
+        assertEquals(setOf("plain", "read"), urls.toSet())
+    }
+
+    @Test
     fun filterIsSavedInPreferences() {
         val prefs = context.getSharedPreferences("filter-test", Context.MODE_PRIVATE)
         assertEquals(ArticleFilter(), ArticleFilter.fromPreferences(prefs))

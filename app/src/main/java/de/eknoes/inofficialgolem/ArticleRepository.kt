@@ -66,15 +66,17 @@ internal class ArticleRepository private constructor(context: Context) {
      * The newest [limit] articles plus every starred article that pass [filter] and are not
      * hidden by [excludeFilter], newest first.
      * Starred articles never drop out of the list because of the limit.
+     * Read articles with an id in [keepReadIds] pass a filter that hides read articles.
      */
     @JvmOverloads
     fun loadArticles(
         limit: Int,
         filter: ArticleFilter = ArticleFilter(),
         excludeFilter: ExcludeFilter = ExcludeFilter.NONE,
+        keepReadIds: Collection<Int> = emptyList(),
     ): List<Article> {
         // The limit picks the newest articles first; the filter then narrows those down.
-        val filterCondition = filter.sqlCondition()?.let { " AND ($it)" } ?: ""
+        val filterCondition = filter.sqlCondition(keepReadIds)?.let { " AND ($it)" } ?: ""
         val sql = "SELECT ${LIST_COLUMNS.joinToString()} FROM ${Columns.TABLE_NAME}" +
                 " WHERE (${Columns.COLUMN_NAME_STARRED} = 1 OR ${Columns.COLUMN_NAME_ID} IN" +
                 " (SELECT ${Columns.COLUMN_NAME_ID} FROM ${Columns.TABLE_NAME}" +

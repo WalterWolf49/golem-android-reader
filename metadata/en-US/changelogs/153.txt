@@ -1,0 +1,1 @@
+* With read articles hidden, an article you just read stays in the list for 10 minutes after you return to it, then disappears

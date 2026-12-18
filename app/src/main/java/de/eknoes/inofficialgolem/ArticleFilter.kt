@@ -14,10 +14,17 @@ internal data class ArticleFilter(
     val isActive: Boolean
         get() = hideRead || starred != Starred.ALL
 
-    /** The SQL condition for this filter, or null when it shows everything. Contains no user input. */
-    fun sqlCondition(): String? {
+    /**
+     * The SQL condition for this filter, or null when it shows everything. Contains no user input.
+     * Hiding read articles still shows those with an id in [keepIds], for example ones just read.
+     */
+    fun sqlCondition(keepIds: Collection<Int> = emptyList()): String? {
         val parts = buildList {
-            if (hideRead) add("${Columns.COLUMN_NAME_READ} = 0")
+            if (hideRead) {
+                val read = "${Columns.COLUMN_NAME_READ} = 0"
+                add(if (keepIds.isEmpty()) read
+                else "($read OR ${Columns.COLUMN_NAME_ID} IN (${keepIds.joinToString()}))")
+            }
             when (starred) {
                 Starred.ONLY -> add("${Columns.COLUMN_NAME_STARRED} = 1")
                 Starred.HIDE -> add("${Columns.COLUMN_NAME_STARRED} = 0")

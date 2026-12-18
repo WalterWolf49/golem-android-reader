@@ -13,6 +13,7 @@ import android.view.View
 import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import androidx.lifecycle.Lifecycle
 import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
@@ -343,4 +344,80 @@ class ArticleListFragmentTest {
             }
         }
     }
+
+    @Test
+    fun hideReadFilterKeepsAnArticleMarkedReadInTheListForAWhile() {
+        ArticleFilter(hideRead = true).save(PreferenceManager.getDefaultSharedPreferences(context))
+
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val list = activity.findViewById<RecyclerView>(R.id.articleList)
+                waitUntil { list.childCount == 2 }
+
+                ArticleRepository.get(context).setRead("https://www.golem.de/a.html", true)
+                // Shown dimmed as read, but still in the list.
+                waitUntil { list.isShownRead(0) }
+                assertEquals(2, list.adapter!!.itemCount)
+
+                idleFor(ArticleListFragment.KEEP_READ_MILLIS - 60_000)
+                assertEquals(2, list.adapter!!.itemCount)
+                idleFor(61_000)
+                waitUntil { list.adapter!!.itemCount == 1 }
+            }
+        }
+    }
+
+    @Test
+    fun hideReadFilterCountsFromTheReturnToTheList() {
+        ArticleFilter(hideRead = true).save(PreferenceManager.getDefaultSharedPreferences(context))
+
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                waitUntil { activity.findViewById<RecyclerView>(R.id.articleList).childCount == 2 }
+            }
+
+            // Away from the list (for example reading the article) for longer than it keeps one.
+            scenario.moveToState(Lifecycle.State.CREATED)
+            ArticleRepository.get(context).setRead("https://www.golem.de/a.html", true)
+            idleFor(ArticleListFragment.KEEP_READ_MILLIS + 60_000)
+            scenario.moveToState(Lifecycle.State.RESUMED)
+
+            scenario.onActivity { activity ->
+                val list = activity.findViewById<RecyclerView>(R.id.articleList)
+                waitUntil { list.isShownRead(0) }
+                assertEquals(2, list.adapter!!.itemCount)
+
+                idleFor(ArticleListFragment.KEEP_READ_MILLIS + 1000)
+                waitUntil { list.adapter!!.itemCount == 1 }
+            }
+        }
+    }
+
+    @Test
+    fun keptReadKeepsArticlesShownUnreadAndCountsFromTheLoadThatFindsThemRead() {
+        fun article(id: Int, read: Boolean) = Article().apply { this.id = id; isRead = read }
+        val kept = ArticleListFragment.KeptRead()
+        val minute = 60_000L
+
+        // Article 2 was already read when first shown: the filter hides it straight away.
+        kept.shown(listOf(article(1, false), article(2, true)), 0)
+        assertEquals(setOf(1), kept.keep(0))
+        assertNull(kept.firstExpiry())
+
+        // Article 1 is found read much later: its time starts at that load.
+        kept.shown(listOf(article(1, true)), 60 * minute)
+        assertEquals(60 * minute + ArticleListFragment.KEEP_READ_MILLIS, kept.firstExpiry())
+        assertEquals(setOf(1), kept.keep(60 * minute + ArticleListFragment.KEEP_READ_MILLIS - 1))
+        kept.shown(listOf(article(1, true)), 61 * minute)
+        assertEquals(emptySet<Int>(), kept.keep(60 * minute + ArticleListFragment.KEEP_READ_MILLIS))
+    }
+
+    private fun idleFor(millis: Long) {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(millis))
+    }
+
+    /** Whether the item at [position] is shown dimmed, as read articles are. */
+    private fun RecyclerView.isShownRead(position: Int) =
+        findViewHolderForAdapterPosition(position)?.itemView
+            ?.findViewById<TextView>(R.id.articleTitle)?.alpha == 0.5f
 }
