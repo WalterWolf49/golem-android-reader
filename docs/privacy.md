@@ -8,8 +8,8 @@ title: Privacy Policy – Unofficial Golem Reader
 
 **App:** Unofficial Golem Reader (Android)
 **Developer:** WalterWolf49
-**Contact:** [github.com/WalterWolf49/golem-android-reader/issues](https://github.com/WalterWolf49/golem-android-reader/issues)
-**Last updated:** 13 December 2026
+**Contact:** [contact@yves.tech](mailto:contact@yves.tech) ([contact page](contact.html))
+**Last updated:** 18 December 2026
 
 This app is an unofficial reader for the news site golem.de. It is not affiliated with Golem Media GmbH.
 
@@ -50,7 +50,7 @@ This policy may be updated when the app changes. The current version is always a
 
 ## Contact
 
-Questions about this policy: please open an issue at [github.com/WalterWolf49/golem-android-reader/issues](https://github.com/WalterWolf49/golem-android-reader/issues).
+Questions about this policy: email [contact@yves.tech](mailto:contact@yves.tech). You can also open an issue at [github.com/WalterWolf49/golem-android-reader/issues](https://github.com/WalterWolf49/golem-android-reader/issues).
 
 ---
 
@@ -58,8 +58,8 @@ Questions about this policy: please open an issue at [github.com/WalterWolf49/go
 
 **App:** Unofficial Golem Reader (Android)
 **Entwickler:** WalterWolf49
-**Kontakt:** [github.com/WalterWolf49/golem-android-reader/issues](https://github.com/WalterWolf49/golem-android-reader/issues)
-**Stand:** 13. Dezember 2026
+**Kontakt:** [contact@yves.tech](mailto:contact@yves.tech) ([Kontaktseite](contact.html))
+**Stand:** 18. Dezember 2026
 
 Diese App ist ein inoffizieller Reader für die Nachrichtenseite golem.de und steht in keiner Verbindung zur Golem Media GmbH.
 
@@ -100,4 +100,4 @@ Diese Erklärung kann bei Änderungen der App angepasst werden. Die aktuelle Fas
 
 ## Kontakt
 
-Fragen zu dieser Datenschutzerklärung: Bitte eröffne ein Issue unter [github.com/WalterWolf49/golem-android-reader/issues](https://github.com/WalterWolf49/golem-android-reader/issues).
+Fragen zu dieser Datenschutzerklärung: Schreib eine E-Mail an [contact@yves.tech](mailto:contact@yves.tech). Alternativ kannst du ein Issue unter [github.com/WalterWolf49/golem-android-reader/issues](https://github.com/WalterWolf49/golem-android-reader/issues) eröffnen.

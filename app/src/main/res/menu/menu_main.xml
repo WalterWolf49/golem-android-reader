@@ -9,6 +9,10 @@
           android:title="@string/action_imprint"
           android:icon="@drawable/ic_legal"
           app:showAsAction="never"/>
+    <item android:id="@+id/action_contact"
+          android:title="@string/action_contact"
+          android:icon="@drawable/ic_contact"
+          app:showAsAction="never"/>
     <item android:id="@+id/action_settings"
           android:title="@string/action_settings"
           android:icon="@drawable/ic_settings"
