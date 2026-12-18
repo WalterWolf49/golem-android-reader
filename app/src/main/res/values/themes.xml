@@ -10,6 +10,11 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="snackbarButtonStyle">@style/AppTheme.SnackbarButton</item>
+    </style>
+
+    <style name="AppTheme.SnackbarButton" parent="@style/Widget.MaterialComponents.Button.TextButton.Snackbar">
+        <item name="rippleColor">@color/snackbar_action_ripple</item>
     </style>
 
     <style name="AppTheme.NoActionBar">

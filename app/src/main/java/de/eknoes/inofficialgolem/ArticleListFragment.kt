@@ -384,6 +384,12 @@ class ArticleListFragment : Fragment(R.layout.fragment_articlelist) {
 
         override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) = Unit
 
+        /** Slows the slide back a little (the default borrows the list's 120 ms remove animation). */
+        override fun getAnimationDuration(
+            recyclerView: RecyclerView, animationType: Int, animateDx: Float, animateDy: Float,
+        ): Long = if (animationType == ItemTouchHelper.ANIMATION_TYPE_SWIPE_CANCEL) SLIDE_BACK_MILLIS
+        else super.getAnimationDuration(recyclerView, animationType, animateDx, animateDy)
+
         /** Called once the released item has slid back: act if it was dragged far enough. */
         override fun clearView(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder) {
             super.clearView(recyclerView, viewHolder)
@@ -620,6 +626,9 @@ class ArticleListFragment : Fragment(R.layout.fragment_articlelist) {
 
         /** How far, as a fraction of the item's width, a swipe must go to act on release. */
         private const val ACTION_FRACTION = 0.3f
+
+        /** How long a released item takes to slide back into place. */
+        private const val SLIDE_BACK_MILLIS = 300L
 
         private val DIFF = object : DiffUtil.ItemCallback<Article>() {
             override fun areItemsTheSame(oldItem: Article, newItem: Article) = oldItem.id == newItem.id

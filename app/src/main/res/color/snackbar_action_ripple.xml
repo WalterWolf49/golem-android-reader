@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ripple for the snackbar action. The default derives from colorPrimary (black here), which
+     is invisible on the dark snackbar; colorSurface contrasts with it in both day and night. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:alpha="0.32" android:color="?attr/colorSurface" android:state_pressed="true" />
+    <item android:alpha="0.24" android:color="?attr/colorSurface" android:state_focused="true" />
+    <item android:alpha="0.08" android:color="?attr/colorSurface" android:state_hovered="true" />
+    <item android:alpha="0" android:color="?attr/colorSurface" />
+</selector>
