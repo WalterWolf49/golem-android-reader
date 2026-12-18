@@ -33,6 +33,23 @@
         </menu>
     </item>
     <item
+            android:id="@+id/action_sort"
+            android:title="@string/action_sort"
+            app:showAsAction="never">
+        <menu>
+            <group
+                    android:id="@+id/sort_group"
+                    android:checkableBehavior="single">
+                <item
+                        android:id="@+id/sort_newest_first"
+                        android:title="@string/sort_newest_first"/>
+                <item
+                        android:id="@+id/sort_oldest_first"
+                        android:title="@string/sort_oldest_first"/>
+            </group>
+        </menu>
+    </item>
+    <item
             android:id="@+id/action_mark_all_read"
             android:title="@string/action_mark_all_read"
             app:showAsAction="never"/>

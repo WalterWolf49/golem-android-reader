@@ -26,6 +26,7 @@ import android.widget.TextView
 import androidx.annotation.DrawableRes
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.core.graphics.withClip
 import androidx.core.view.MenuItemCompat
 import androidx.core.view.ViewCompat
@@ -214,8 +215,9 @@ class ArticleListFragment : Fragment(R.layout.fragment_articlelist) {
         val filter = ArticleFilter.fromPreferences(prefs)
         val excludeFilter = ExcludeFilter.fromPreferences(prefs)
         val repository = ArticleRepository.get(context)
+        val oldestFirst = prefs.getBoolean(PREF_OLDEST_FIRST, false)
         val keep = if (filter.hideRead) keptRead.keep(SystemClock.elapsedRealtime()) else emptySet()
-        repository.runAsync({ repository.loadArticles(limit, filter, excludeFilter, keep) }) { loaded ->
+        repository.runAsync({ repository.loadArticles(limit, filter, excludeFilter, keep, oldestFirst) }) { loaded ->
             val articleAdapter = adapter ?: return@runAsync
             articleAdapter.submitList(loaded) { restorePosition() }
             showEmptyText(loaded.isEmpty(), filter.isActive)
@@ -263,6 +265,9 @@ class ArticleListFragment : Fragment(R.layout.fragment_articlelist) {
             ArticleFilter.Starred.ALL -> R.id.filter_starred_all
         }
         menu.findItem(starredId)?.isChecked = true
+        val oldestFirst = PreferenceManager.getDefaultSharedPreferences(requireContext())
+            .getBoolean(PREF_OLDEST_FIRST, false)
+        menu.findItem(if (oldestFirst) R.id.sort_oldest_first else R.id.sort_newest_first)?.isChecked = true
         menu.findItem(R.id.action_filter)?.let { item ->
             // Highlight the filter icon while it hides articles.
             val color = if (filter.isActive) ContextCompat.getColor(requireContext(), R.color.colorAccent) else Color.WHITE
@@ -280,6 +285,8 @@ class ArticleListFragment : Fragment(R.layout.fragment_articlelist) {
             R.id.filter_starred_all -> applyFilter(filter.withStarred(ArticleFilter.Starred.ALL))
             R.id.filter_starred_only -> applyFilter(filter.withStarred(ArticleFilter.Starred.ONLY))
             R.id.filter_starred_hide -> applyFilter(filter.withStarred(ArticleFilter.Starred.HIDE))
+            R.id.sort_newest_first -> applySortOrder(false)
+            R.id.sort_oldest_first -> applySortOrder(true)
             else -> return super.onOptionsItemSelected(item)
         }
         return true
@@ -293,6 +300,16 @@ class ArticleListFragment : Fragment(R.layout.fragment_articlelist) {
         keptRead.clear()
         filter.save(PreferenceManager.getDefaultSharedPreferences(requireContext()))
         requireActivity().invalidateOptionsMenu()
+        reload()
+    }
+
+    private fun applySortOrder(oldestFirst: Boolean) {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(requireContext())
+        if (prefs.getBoolean(PREF_OLDEST_FIRST, false) == oldestFirst) return
+        prefs.edit { putBoolean(PREF_OLDEST_FIRST, oldestFirst) }
+        requireActivity().invalidateOptionsMenu()
+        // Start at the top of the new order rather than at the old scroll position.
+        pendingPosition = ListPosition(-1, 0, 0)
         reload()
     }
 
@@ -598,6 +615,7 @@ class ArticleListFragment : Fragment(R.layout.fragment_articlelist) {
 
     internal companion object {
         private const val STATE_POSITION = "list_position"
+        const val PREF_OLDEST_FIRST = "sort_oldest_first"
 
         /**
          * The position when a list was last left, kept for as long as the app's process lives:

@@ -94,6 +94,9 @@
     <string name="filter_starred_all">Starred and not starred</string>
     <string name="filter_starred_only">Only starred</string>
     <string name="filter_starred_hide">Hide starred</string>
+    <string name="action_sort">Sort order</string>
+    <string name="sort_newest_first">Newest first</string>
+    <string name="sort_oldest_first">Oldest first</string>
     <string name="empty_list">No articles yet. Pull down to refresh.</string>
     <string name="empty_filtered">No articles match the current filter.</string>
     <string name="pref_filter_title">Filter</string>

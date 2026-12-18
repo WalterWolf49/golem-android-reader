@@ -1,0 +1,2 @@
+* Sort the article list newest or oldest first (menu → Sort order)
+* Undo in the snackbar shows when pressed, and swiped articles slide back more smoothly
