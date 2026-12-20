@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.text.InputType
 import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.EditTextPreference
+import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceManager
@@ -40,10 +41,18 @@ class SettingsActivity : AppCompatActivity() {
 
     class SettingsFragment : PreferenceFragmentCompat() {
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
+            // Before the list reads its value, so it shows a value moved from the old slider.
+            ArticleLimit.migrate(PreferenceManager.getDefaultSharedPreferences(requireContext()))
             setPreferencesFromResource(R.xml.preferences, rootKey)
 
             setUpExcludePatterns()
+            findPreference<ListPreference>(ArticleLimit.PREF_KEY)?.setSummaryProvider { preference ->
+                val limit = ArticleLimit.parse((preference as ListPreference).value)
+                if (limit == ArticleLimit.NO_LIMIT) getString(R.string.pref_article_limit_sum_all)
+                else getString(R.string.pref_article_limit_sum, limit.toString())
+            }
 
+            findPreference<Preference>("app_version")?.summary = versionSummary()
             findPreference<Preference>("start_contact")?.summary =
                 getString(R.string.pref_contact_sum, getString(R.string.contact_email))
 
@@ -52,6 +61,12 @@ class SettingsActivity : AppCompatActivity() {
                 PreferenceManager.getDefaultSharedPreferences(requireContext()).edit().putLong("last_refresh", 0).apply()
                 true
             }
+        }
+
+        /** The version name and code, plus the build type for builds other than release. */
+        private fun versionSummary(): String {
+            val version = getString(R.string.pref_version_sum, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
+            return if (BuildConfig.BUILD_TYPE == "release") version else "$version · ${BuildConfig.BUILD_TYPE}"
         }
 
         private fun setUpExcludePatterns() {

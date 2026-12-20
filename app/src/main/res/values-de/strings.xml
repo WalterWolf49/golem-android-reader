@@ -9,7 +9,17 @@
     <string name="how_to_key_content">Hier können Sie Ihren Golem Pur RSS-Feed Token unter Volltext-RSS-Feed finden. Die Zeichen nach http://rss.golem.de/rss_sub.php?token= sind Ihr Token. Außerdem können Sie hier auch ein Abo abschließen.</string>
     <string name="pref_abo_key_sum">Geben Sie hier Ihren Token an. Dieser wird benötigt, um auf den werbefreien Volltext RSS-Feed zuzugreifen.</string>
     <string name="pref_article_limit">Anzahl Artikel</string>
-    <string name="pref_article_limit_sum">Anzahl der Artikel, welche gespeichert bleiben sollen.</string>
+    <string name="pref_article_limit_sum">Die Liste zeigt die neuesten %s Artikel. Gemerkte Artikel erscheinen immer.</string>
+    <string name="pref_article_limit_sum_all">Die Liste zeigt alle gespeicherten Artikel.</string>
+    <string-array name="pref_article_limit_entries">
+        <item>50</item>
+        <item>100</item>
+        <item>200</item>
+        <item>500</item>
+        <item>1000</item>
+        <item>2000</item>
+        <item>Unbegrenzt</item>
+    </string-array>
     <string name="pref_article_refresh">Aktualisierungsintervall (Minuten)</string>
     <string name="pref_article_refresh_sum">Artikel werden regelmäßig aktualisiert, wenn die App geöffnet ist. Auswahl von 0 deaktiviert die automatische Aktualisierung.</string>
     <string name="pref_has_abo">Golem Pur RSS-Feed</string>
@@ -51,6 +61,8 @@
     <string name="how_to_darkmode">Dark Mode</string>
     <string name="how_to_darkmode_content">Mit einem Pur Account, können Sie einen Dark Mode für die Online Inhalte aktivieren.</string>
     <string name="pref_contact_title">Kontakt</string>
+    <string name="pref_version_title">Version</string>
+    <string name="pref_version_sum">%1$s (Build %2$d)</string>
     <string name="setting_contact">KONTAKT &amp; INFO</string>
     <string name="action_contact">Kontakt</string>
     <string name="pref_website_title">Webseite</string>

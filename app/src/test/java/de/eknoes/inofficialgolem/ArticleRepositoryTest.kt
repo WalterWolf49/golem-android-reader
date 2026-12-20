@@ -69,8 +69,18 @@ class ArticleRepositoryTest {
         assertTrue(article.isOffline)
         assertFalse(article.isRead)
         assertFalse(article.isStarred)
-        assertEquals(16, FeedReaderDbHelper.getInstance(context).readableDatabase.version)
+        val db = FeedReaderDbHelper.getInstance(context).readableDatabase
+        assertEquals(17, db.version)
+        assertTrue(hasIndex(db, "articles_date"))
     }
+
+    @Test
+    fun newDatabaseHasDateIndex() {
+        assertTrue(hasIndex(FeedReaderDbHelper.getInstance(context).readableDatabase, "articles_date"))
+    }
+
+    private fun hasIndex(db: SQLiteDatabase, name: String) =
+        db.rawQuery("SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = ?", arrayOf(name)).use { it.moveToFirst() }
 
     @Test
     fun readStateSurvivesFetcherStyleUpdate() {
@@ -126,6 +136,26 @@ class ArticleRepositoryTest {
 
         assertEquals(listOf("new", "mid"), urls)
         assertNull(repository().loadArticles(2).first().fulltext)
+    }
+
+    @Test
+    fun negativeLimitLoadsEveryArticle() {
+        insert("old", 1000)
+        insert("new", 3000)
+        insert("mid", 2000)
+
+        val urls = repository().loadArticles(ArticleLimit.NO_LIMIT).map { it.url }
+
+        assertEquals(listOf("new", "mid", "old"), urls)
+    }
+
+    @Test
+    fun zeroLimitShowsOnlyStarredArticles() {
+        insert("old", 1000)
+        insert("new", 3000)
+        repository().setStarred("old", true)
+
+        assertEquals(listOf("old"), repository().loadArticles(0).map { it.url })
     }
 
     @Test

@@ -15,7 +15,26 @@
 
     <!-- Settings -->
     <string name="pref_article_limit">Article Limit</string>
-    <string name="pref_article_limit_sum">Number of Articles that should be kept for history.</string>
+    <string name="pref_article_limit_sum">The list shows the newest %s articles. Starred articles always appear.</string>
+    <string name="pref_article_limit_sum_all">The list shows every saved article.</string>
+    <string-array name="pref_article_limit_entries">
+        <item>50</item>
+        <item>100</item>
+        <item>200</item>
+        <item>500</item>
+        <item>1000</item>
+        <item>2000</item>
+        <item>Unlimited</item>
+    </string-array>
+    <string-array name="pref_article_limit_values" translatable="false">
+        <item>50</item>
+        <item>100</item>
+        <item>200</item>
+        <item>500</item>
+        <item>1000</item>
+        <item>2000</item>
+        <item>unlimited</item>
+    </string-array>
     <string name="pref_article_refresh">Refresh Interval (Minutes)</string>
     <string name="pref_article_refresh_sum">Articles are refreshed periodically when the app is opened</string>
     <string name="pref_data_title" translatable="false">SYNC</string>
@@ -28,6 +47,8 @@
     <string name="how_to_key">Golem.de Pur Account</string>
     <string name="how_to_key_content">You can find your RSS-feed token here under Fulltext-RSS-Feed. The characters after \"http://rss.golem.de/rss_sub.php?token=\" make up your token.</string>
     <string name="pref_contact_title">Contact us</string>
+    <string name="pref_version_title">Version</string>
+    <string name="pref_version_sum">%1$s (build %2$d)</string>
     <string name="action_contact">Contact us</string>
     <string name="pref_website_title">Website</string>
     <string name="pref_website_sum">App website with contact information</string>

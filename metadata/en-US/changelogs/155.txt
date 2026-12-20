@@ -1,0 +1,2 @@
+* Article limit: choose 50 to 2000 articles, or unlimited (Settings → Article Limit)
+* The app version and build number are shown under Settings → Contact & Info

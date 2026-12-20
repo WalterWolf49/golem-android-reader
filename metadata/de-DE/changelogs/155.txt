@@ -1,0 +1,2 @@
+* Anzahl Artikel: 50 bis 2000 Artikel oder unbegrenzt wählbar (Einstellungen → Anzahl Artikel)
+* Version und Build-Nummer der App stehen unter Einstellungen → Kontakt & Info
