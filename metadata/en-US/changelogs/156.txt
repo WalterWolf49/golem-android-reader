@@ -1,0 +1,2 @@
+* Redesigned article list, closer to the golem.de mobile website: rounded thumbnail next to the title, teaser in full width below
+* Shorter date line in the article list

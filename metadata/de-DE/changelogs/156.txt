@@ -1,0 +1,2 @@
+* Neu gestaltete Artikelliste, angelehnt an die mobile Website von golem.de: abgerundetes Vorschaubild neben dem Titel, Teaser in voller Breite darunter
+* Kürzere Datumszeile in der Artikelliste
