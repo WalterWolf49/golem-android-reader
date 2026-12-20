@@ -47,6 +47,8 @@
     <string name="how_to_key">Golem.de Pur Account</string>
     <string name="how_to_key_content">You can find your RSS-feed token here under Fulltext-RSS-Feed. The characters after \"http://rss.golem.de/rss_sub.php?token=\" make up your token.</string>
     <string name="pref_contact_title">Contact us</string>
+    <string name="pref_version_title">Version</string>
+    <string name="pref_version_sum">%1$s (build %2$d)</string>
     <string name="action_contact">Contact us</string>
     <string name="pref_website_title">Website</string>
     <string name="pref_website_sum">App website with contact information</string>

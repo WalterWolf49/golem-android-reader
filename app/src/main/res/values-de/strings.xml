@@ -61,6 +61,8 @@
     <string name="how_to_darkmode">Dark Mode</string>
     <string name="how_to_darkmode_content">Mit einem Pur Account, können Sie einen Dark Mode für die Online Inhalte aktivieren.</string>
     <string name="pref_contact_title">Kontakt</string>
+    <string name="pref_version_title">Version</string>
+    <string name="pref_version_sum">%1$s (Build %2$d)</string>
     <string name="setting_contact">KONTAKT &amp; INFO</string>
     <string name="action_contact">Kontakt</string>
     <string name="pref_website_title">Webseite</string>

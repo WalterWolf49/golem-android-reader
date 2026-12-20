@@ -95,6 +95,12 @@
             app:key="info_category"
         app:title="@string/setting_contact">
         <Preference
+                android:selectable="false"
+                app:key="app_version"
+                app:title="@string/pref_version_title"
+                android:icon="@drawable/ic_info">
+        </Preference>
+        <Preference
                 app:key="start_contact"
                 app:title="@string/pref_contact_title"
                 android:icon="@drawable/ic_contact">

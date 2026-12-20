@@ -52,6 +52,7 @@ class SettingsActivity : AppCompatActivity() {
                 else getString(R.string.pref_article_limit_sum, limit.toString())
             }
 
+            findPreference<Preference>("app_version")?.summary = versionSummary()
             findPreference<Preference>("start_contact")?.summary =
                 getString(R.string.pref_contact_sum, getString(R.string.contact_email))
 
@@ -60,6 +61,12 @@ class SettingsActivity : AppCompatActivity() {
                 PreferenceManager.getDefaultSharedPreferences(requireContext()).edit().putLong("last_refresh", 0).apply()
                 true
             }
+        }
+
+        /** The version name and code, plus the build type for builds other than release. */
+        private fun versionSummary(): String {
+            val version = getString(R.string.pref_version_sum, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
+            return if (BuildConfig.BUILD_TYPE == "release") version else "$version · ${BuildConfig.BUILD_TYPE}"
         }
 
         private fun setUpExcludePatterns() {
