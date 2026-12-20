@@ -4,15 +4,13 @@
 <PreferenceCategory
         app:key="sync_category"
         app:title="@string/pref_data_title">
-        <SeekBarPreference
+        <ListPreference
             android:icon="@drawable/ic_history"
-            android:max="200"
-            app:contentDescription="@string/pref_article_limit_sum"
-            app:defaultValue="50"
-            app:key="article_limit"
-            app:min="0"
-            app:showSeekBarValue="true"
-            app:summary="@string/pref_article_limit_sum"
+            app:defaultValue="200"
+            app:dialogTitle="@string/pref_article_limit"
+            app:entries="@array/pref_article_limit_entries"
+            app:entryValues="@array/pref_article_limit_values"
+            app:key="article_list_limit"
             app:title="@string/pref_article_limit" />
 
     <SeekBarPreference

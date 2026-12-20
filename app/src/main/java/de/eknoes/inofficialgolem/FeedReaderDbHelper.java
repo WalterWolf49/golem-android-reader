@@ -8,7 +8,7 @@ import android.util.Log;
 import androidx.annotation.VisibleForTesting;
 
 public class FeedReaderDbHelper extends SQLiteOpenHelper {
-    private static final int DATABASE_VERSION = 16;
+    private static final int DATABASE_VERSION = 17;
     private static final String DATABASE_NAME = "FeedReader.db";
     private static final String TAG = "FeedReaderDbHelper";
     private static final String SQL_CREATE_ENTRIES =
@@ -33,6 +33,9 @@ public class FeedReaderDbHelper extends SQLiteOpenHelper {
     private static final String SQL_CREATE_URL_INDEX =
             "CREATE INDEX IF NOT EXISTS articles_url ON " + FeedReaderContract.Article.TABLE_NAME +
                     " (" + FeedReaderContract.Article.COLUMN_NAME_URL + ")";
+    private static final String SQL_CREATE_DATE_INDEX =
+            "CREATE INDEX IF NOT EXISTS articles_date ON " + FeedReaderContract.Article.TABLE_NAME +
+                    " (" + FeedReaderContract.Article.COLUMN_NAME_DATE + ")";
     private static final String SQL_DELETE_ENTRIES = "DROP TABLE IF EXISTS " + FeedReaderContract.Article.TABLE_NAME;
     private static FeedReaderDbHelper self;
 
@@ -61,6 +64,7 @@ public class FeedReaderDbHelper extends SQLiteOpenHelper {
     public void onCreate(SQLiteDatabase db) {
         db.execSQL(SQL_CREATE_ENTRIES);
         db.execSQL(SQL_CREATE_URL_INDEX);
+        db.execSQL(SQL_CREATE_DATE_INDEX);
     }
 
     @Override
@@ -79,6 +83,10 @@ public class FeedReaderDbHelper extends SQLiteOpenHelper {
                 db.execSQL("ALTER TABLE " + table + " ADD COLUMN " + FeedReaderContract.Article.COLUMN_NAME_STARRED + " INTEGER NOT NULL DEFAULT 0");
                 db.execSQL("ALTER TABLE " + table + " ADD COLUMN " + FeedReaderContract.Article.COLUMN_NAME_STARRED_AT + " INTEGER");
                 db.execSQL(SQL_CREATE_URL_INDEX);
+            }
+            if (oldVersion < 17) {
+                // The list sorts by date and takes the newest articles.
+                db.execSQL(SQL_CREATE_DATE_INDEX);
             }
         } catch (Exception e) {
             Log.e(TAG, "onUpgrade: Exception on Database upgrade. Recreation!");

@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.text.InputType
 import androidx.appcompat.app.AppCompatActivity
 import androidx.preference.EditTextPreference
+import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceManager
@@ -40,9 +41,16 @@ class SettingsActivity : AppCompatActivity() {
 
     class SettingsFragment : PreferenceFragmentCompat() {
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
+            // Before the list reads its value, so it shows a value moved from the old slider.
+            ArticleLimit.migrate(PreferenceManager.getDefaultSharedPreferences(requireContext()))
             setPreferencesFromResource(R.xml.preferences, rootKey)
 
             setUpExcludePatterns()
+            findPreference<ListPreference>(ArticleLimit.PREF_KEY)?.setSummaryProvider { preference ->
+                val limit = ArticleLimit.parse((preference as ListPreference).value)
+                if (limit == ArticleLimit.NO_LIMIT) getString(R.string.pref_article_limit_sum_all)
+                else getString(R.string.pref_article_limit_sum, limit.toString())
+            }
 
             findPreference<Preference>("start_contact")?.summary =
                 getString(R.string.pref_contact_sum, getString(R.string.contact_email))

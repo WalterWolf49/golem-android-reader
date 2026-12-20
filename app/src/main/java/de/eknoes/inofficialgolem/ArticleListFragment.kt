@@ -211,7 +211,7 @@ class ArticleListFragment : Fragment(R.layout.fragment_articlelist) {
     private fun reload() {
         val context = context ?: return
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        val limit = prefs.getInt("article_limit", 200)
+        val limit = ArticleLimit.fromPreferences(prefs)
         val filter = ArticleFilter.fromPreferences(prefs)
         val excludeFilter = ExcludeFilter.fromPreferences(prefs)
         val repository = ArticleRepository.get(context)
