@@ -6,11 +6,13 @@ import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Outline
 import android.graphics.Paint
 import android.os.AsyncTask
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.text.format.DateFormat
 import android.util.Log
 import android.util.LruCache
 import android.util.TypedValue
@@ -21,6 +23,7 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.widget.ImageButton
 import android.widget.TextView
 import androidx.annotation.DrawableRes
@@ -47,7 +50,8 @@ import com.android.volley.toolbox.Volley
 import com.google.android.material.snackbar.Snackbar
 import de.eknoes.inofficialgolem.updater.GolemFetcher
 import de.eknoes.inofficialgolem.utils.NetworkUtils
-import java.text.DateFormat
+import java.text.SimpleDateFormat
+import java.util.Locale
 import kotlin.math.abs
 
 /**
@@ -512,13 +516,27 @@ class ArticleListFragment : Fragment(R.layout.fragment_articlelist) {
         private val star: ImageButton = view.findViewById(R.id.articleStar)
         private val accessibilityActions = mutableListOf<Int>()
 
+        init {
+            // Rounded corners: clip the image to a rounded outline.
+            val radius = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 6f, view.resources.displayMetrics)
+            image.outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(v: View, outline: Outline) {
+                    outline.setRoundRect(0, 0, v.width, v.height, radius)
+                }
+            }
+            image.clipToOutline = true
+        }
+
         fun bind(article: Article, imageLoader: ImageLoader) {
             val context = itemView.context
             title.text = article.title
             subheading.text = article.subheadline
             teaser.text = article.teaser
             info.text = context.getString(R.string.article_published,
-                DateFormat.getDateTimeInstance(DateFormat.LONG, DateFormat.SHORT).format(article.getDate()))
+                SimpleDateFormat(
+                    if (DateFormat.is24HourFormat(context)) "dd.MM.yyyy HH:mm" else "dd.MM.yyyy h:mm a",
+                    Locale.getDefault()
+                ).format(article.getDate()))
             image.setImageUrl(article.imgUrl, imageLoader)
 
             // Read articles are dimmed; views are recycled, so always set the alpha.

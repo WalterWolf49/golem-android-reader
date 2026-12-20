@@ -6,7 +6,7 @@
     <string name="refresh_error_connection">No connection while refreshing articles</string>
     <string name="refresh_error_timeout">Timeout while refreshing articles</string>
     <string name="refresh_error_invalid_abo">Invalid subscription key, can\'t refresh</string>
-    <string name="article_published">Published on %s · Source: Golem.de</string>
+    <string name="article_published">%s, golem.de</string>
     <string name="golem_title" translatable="false">golem.de</string>
     <string name="action_share">Share</string>
     <string name="shareAppText">Try this App for reading golem.de: %s</string>

@@ -8,62 +8,77 @@
               android:orientation="vertical"
                 android:theme="@style/AppTheme">
 
-    <ImageButton
-            android:id="@+id/articleStar"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_alignParentTop="true"
-            android:layout_alignParentEnd="true"
-            android:layout_marginTop="-12dp"
-            android:layout_marginEnd="-12dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/action_star"
-            android:src="@drawable/ic_star_border"
-            android:focusable="false"
-            android:focusableInTouchMode="false"/>
-
-    <TextView
-        android:id="@+id/articleSubtitle"
-        android:layout_width="wrap_content"
+    <!-- Image + subtitle + title. Its height is the taller of the image and the
+         text column, so anything placed below it clears both. -->
+    <RelativeLayout
+        android:id="@+id/articleHeader"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_alignParentStart="true"
-        android:text="TEST"
-        android:textAppearance="@style/TextAppearance.MaterialComponents.Caption" />
+        android:layout_alignParentTop="true">
 
-    <TextView
-        android:id="@+id/articleTitle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_below="@+id/articleSubtitle"
-        android:layout_alignParentStart="true"
-        android:layout_marginEnd="@dimen/activity_horizontal_margin"
-        android:layout_toStartOf="@id/articleStar"
-        android:text="Test title of this Article"
-        android:textAppearance="@style/AppTheme.Title" />
-    <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:id="@+id/articleInfo"
-            android:textAppearance="@style/AppTheme.Caption"
-            android:text="Published on 23.03.2016"
-            android:layout_below="@id/articleTitle"
-            />
-    <com.android.volley.toolbox.NetworkImageView
+        <com.android.volley.toolbox.NetworkImageView
             android:id="@+id/articleImage"
             android:layout_width="80dip"
             android:layout_height="80dip"
-            android:layout_below="@id/articleInfo"
-            android:layout_marginTop="10dip"
-            android:scaleType="fitStart"
-            android:layout_marginEnd="10dip"/>
+            android:layout_alignParentStart="true"
+            android:layout_alignParentTop="true"
+            android:layout_marginEnd="10dip"
+            android:scaleType="centerCrop" />
 
-    <TextView
+        <ImageButton
+            android:id="@+id/articleStar"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_alignParentTop="true"
+            android:layout_alignParentEnd="true"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/action_star"
+            android:focusable="false"
+            android:focusableInTouchMode="false"
+            android:src="@drawable/ic_star_border" />
+
+        <TextView
+            android:id="@+id/articleSubtitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:id="@+id/articleTeaser"
-            android:text="Test text of this Article"
-            android:textAppearance="@style/AppTheme.Body"
-            android:layout_below="@+id/articleInfo"
-            android:layout_marginTop="5dip"
-            android:layout_toEndOf="@id/articleImage"/>
+            android:layout_alignParentTop="true"
+            android:layout_toStartOf="@id/articleStar"
+            android:layout_toEndOf="@id/articleImage"
+            android:text="TEST"
+            android:textAppearance="@style/TextAppearance.MaterialComponents.Caption" />
+
+        <TextView
+            android:id="@+id/articleInfo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/articleSubtitle"
+            android:layout_toStartOf="@id/articleStar"
+            android:layout_toEndOf="@id/articleImage"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="23.03.2016 14:30, golem.de"
+            android:textAppearance="@style/AppTheme.Caption" />
+
+        <TextView
+            android:id="@+id/articleTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/articleInfo"
+            android:layout_alignParentEnd="true"
+            android:layout_marginEnd="2dp"
+            android:layout_toEndOf="@id/articleImage"
+            android:text="Test title of this Article"
+            android:textAppearance="@style/AppTheme.Title" />
+    </RelativeLayout>
+
+    <TextView
+        android:id="@+id/articleTeaser"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/articleHeader"
+        android:layout_alignParentStart="true"
+        android:layout_alignParentEnd="true"
+        android:layout_marginTop="5dip"
+        android:text="Test text of this Article"
+        android:textAppearance="@style/AppTheme.Body" />
 </RelativeLayout>
