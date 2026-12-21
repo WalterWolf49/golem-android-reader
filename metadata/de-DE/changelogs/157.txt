@@ -1,0 +1,2 @@
+* Themen-Icon: Ab Android 13 kann das App-Symbol die Farben des Hintergrundbilds übernehmen
+* Schärferes App-Symbol, das sich der Symbolform des Startbildschirms anpasst (ab Android 8)

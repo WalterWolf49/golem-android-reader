@@ -5,4 +5,5 @@
     <color name="colorAccent">#EB5E2F</color>
     <!-- Background behind a list item while it is swiped to toggle read. -->
     <color name="swipeRead">#546E7A</color>
+    <color name="ic_launcher_background">#000000</color>
 </resources>
