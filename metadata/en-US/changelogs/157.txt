@@ -1,0 +1,2 @@
+* Themed app icon: on Android 13 and later, the icon can follow your wallpaper colors
+* Sharper app icon that adapts to the icon shape of your home screen (Android 8 and later)
