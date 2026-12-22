@@ -75,7 +75,7 @@
         I always try to enhance this app. If you have any wishes let me know.
     </string>
     <string name="welcome_text2">If you like what I did, I would really appreciate it if you rate this app in the Play Store. If not, let me know!</string>
-    <string name="welcome_thanks">Special thanks to Sönke for creating the original app.</string>
+    <string name="welcome_thanks">Special thanks to Sönke (<a href="https://github.com/eknoes">eknoes</a>) for creating the original app.</string>
     <string name="welcome_text3" translatable="false">Yves</string>
     <string name="take_me_to_store">Take me to the Play Store</string>
     <string name="write_a_mail">Mail me!</string>

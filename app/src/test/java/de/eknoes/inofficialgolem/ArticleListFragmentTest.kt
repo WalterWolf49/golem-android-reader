@@ -8,6 +8,8 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
 import android.os.SystemClock
+import android.text.Spanned
+import android.text.style.URLSpan
 import android.view.MotionEvent
 import android.view.View
 import android.widget.TextView
@@ -364,6 +366,18 @@ class ArticleListFragmentTest {
                 waitUntil { empty.visibility == View.VISIBLE }
                 assertEquals(context.getString(R.string.empty_filtered), empty.text.toString())
                 assertFalse(activity.findViewById<RecyclerView>(R.id.articleList).childCount > 0)
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-land")
+    fun welcomePanelCreditsTheOriginalAuthorWithALink() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val credits = activity.findViewById<TextView>(R.id.welcomeThanks)
+                val links = (credits.text as Spanned).getSpans(0, credits.text.length, URLSpan::class.java)
+                assertEquals(listOf("https://github.com/eknoes"), links.map { it.url })
             }
         }
     }
